@@ -56,11 +56,46 @@ function cleanEnvValue(raw: string | undefined): string {
 
 const DEFAULT_CERILAS_MAIL_BASE_URL = "https://cerilas.com";
 
+function normalizeBaseUrl(raw: string): string {
+  let cleaned = cleanEnvValue(raw).replace(/\/+$/, "");
+  if (!cleaned) return DEFAULT_CERILAS_MAIL_BASE_URL;
+
+  if (!/^https?:\/\//i.test(cleaned)) {
+    cleaned = `https://${cleaned}`;
+  }
+  cleaned = cleaned
+    .replace(/\/api\/mail\/send\/?$/i, "")
+    .replace(/\/api\/auth\/login\/?$/i, "")
+    .replace(/\/api\/?$/i, "")
+    .replace(/\/+$/, "");
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.hostname.toLowerCase() === "mail.cerilas.com") {
+      parsed.hostname = "cerilas.com";
+    }
+    return parsed.origin + parsed.pathname.replace(/\/+$/, "");
+  } catch {
+    return DEFAULT_CERILAS_MAIL_BASE_URL;
+  }
+}
+
+function formatFetchError(step: string, url: string, err: unknown): Error {
+  const baseMsg = err instanceof Error ? err.message : String(err);
+  const cause = (
+    err as { cause?: { code?: string; message?: string; hostname?: string } } | null
+  )?.cause;
+  const causeParts = [cause?.code, cause?.hostname, cause?.message].filter(Boolean);
+  const causeDetail = causeParts.length > 0 ? causeParts.join(" · ") : "";
+  return new Error(
+    `Cerilas ${step} network error (${url}): ${baseMsg}${causeDetail ? ` [${causeDetail}]` : ""}`
+  );
+}
+
 function getMailConfig() {
-  const configuredBase = cleanEnvValue(
-    process.env.CERILAS_MAIL_BASE_URL || process.env.CERILAS_MAIL_URL
-  ).replace(/\/+$/, "");
-  const baseUrl = configuredBase || DEFAULT_CERILAS_MAIL_BASE_URL;
+  const baseUrl = normalizeBaseUrl(
+    process.env.CERILAS_MAIL_BASE_URL || process.env.CERILAS_MAIL_URL || ""
+  );
 
   const email = cleanEnvValue(process.env.CERILAS_MAIL_EMAIL);
   const password = cleanEnvValue(process.env.CERILAS_MAIL_PASSWORD);
@@ -84,6 +119,7 @@ export function getCerilasMailStatus() {
     hasBaseUrl: Boolean(cfg.baseUrl),
     hasAuth: cfg.hasAuth,
     senderId: cfg.senderId,
+    baseUrl: cfg.baseUrl,
   };
 }
 
@@ -133,12 +169,22 @@ async function loginCerilas(cfg: ReturnType<typeof getMailConfig>): Promise<Ceri
     throw new Error("Cerilas Mail API credentials are not configured.");
   }
 
-  const res = await fetch(`${cfg.baseUrl}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: cfg.email, password: cfg.password }),
-    signal: AbortSignal.timeout(20000),
-  });
+  const loginUrl = `${cfg.baseUrl}/api/auth/login`;
+  let res: Response;
+  try {
+    res = await fetch(loginUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "Origemus-Mailer/1.0",
+      },
+      body: JSON.stringify({ email: cfg.email, password: cfg.password }),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (err) {
+    throw formatFetchError("login", loginUrl, err);
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
@@ -201,6 +247,8 @@ export async function sendCerilasMail({
   const auth = await loginCerilas(cfg);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    Accept: "application/json",
+    "User-Agent": "Origemus-Mailer/1.0",
   };
   if (auth.token) {
     headers.Authorization = `Bearer ${auth.token}`;
@@ -209,18 +257,24 @@ export async function sendCerilasMail({
     headers.Cookie = auth.cookieHeader;
   }
 
-  const res = await fetch(`${cfg.baseUrl}/api/mail/send`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      senderId: cfg.senderId,
-      to,
-      ...(cc && cc.length > 0 ? { cc } : {}),
-      subject,
-      html,
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
+  const sendUrl = `${cfg.baseUrl}/api/mail/send`;
+  let res: Response;
+  try {
+    res = await fetch(sendUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        senderId: cfg.senderId,
+        to,
+        ...(cc && cc.length > 0 ? { cc } : {}),
+        subject,
+        html,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (err) {
+    throw formatFetchError("send", sendUrl, err);
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");

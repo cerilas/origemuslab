@@ -99,6 +99,7 @@ export function SiteSettingsEditor({
     hasBaseUrl: boolean;
     hasAuth: boolean;
     senderId: number;
+    baseUrl?: string;
   } | null>(null);
   const [testingMail, setTestingMail] = useState(false);
   const [mailTestResult, setMailTestResult] = useState<{
@@ -118,6 +119,7 @@ export function SiteSettingsEditor({
             hasBaseUrl: boolean;
             hasAuth: boolean;
             senderId: number;
+            baseUrl?: string;
           } | null
         ) => {
           if (active && d) setMailEnvStatus(d);
@@ -339,8 +341,8 @@ export function SiteSettingsEditor({
               >
                 {mailEnvStatus.configured
                   ? t(
-                      `API Ready · Sender #${mailEnvStatus.senderId}`,
-                      `API Hazır · Sender #${mailEnvStatus.senderId}`
+                      `API Ready · Sender #${mailEnvStatus.senderId}${mailEnvStatus.baseUrl ? ` · ${mailEnvStatus.baseUrl}` : ""}`,
+                      `API Hazır · Sender #${mailEnvStatus.senderId}${mailEnvStatus.baseUrl ? ` · ${mailEnvStatus.baseUrl}` : ""}`
                     )
                   : t(
                       "Env Missing (CERILAS_MAIL_BASE_URL / EMAIL / PASSWORD)",
