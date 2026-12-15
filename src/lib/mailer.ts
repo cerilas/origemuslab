@@ -20,29 +20,47 @@ interface LoginResponseShape {
   accessToken?: string;
   access_token?: string;
   jwt?: string;
+  sessionToken?: string;
   data?: {
     token?: string;
     accessToken?: string;
     access_token?: string;
+    jwt?: string;
+    sessionToken?: string;
   };
 }
 
-let cachedToken: string | null = null;
+interface CerilasAuth {
+  token: string;
+  cookieHeader?: string;
+}
+
+let cachedAuth: CerilasAuth | null = null;
+
+function cleanEnvValue(raw: string | undefined): string {
+  const trimmed = (raw || "").trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
 
 function getMailConfig() {
-  const baseUrl = (
-    process.env.CERILAS_MAIL_BASE_URL ||
-    process.env.CERILAS_MAIL_URL ||
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
+  const baseUrl = cleanEnvValue(
+    process.env.CERILAS_MAIL_BASE_URL || process.env.CERILAS_MAIL_URL
+  ).replace(/\/+$/, "");
 
-  const staticToken = (process.env.CERILAS_MAIL_TOKEN || "").trim();
-  const email = (process.env.CERILAS_MAIL_EMAIL || "").trim();
-  const password = (process.env.CERILAS_MAIL_PASSWORD || "").trim();
-  const rawSenderId = Number(process.env.CERILAS_MAIL_SENDER_ID || "1");
+  const staticToken = cleanEnvValue(process.env.CERILAS_MAIL_TOKEN)
+    .replace(/^bearer\s+/i, "")
+    .trim();
+  const email = cleanEnvValue(process.env.CERILAS_MAIL_EMAIL);
+  const password = cleanEnvValue(process.env.CERILAS_MAIL_PASSWORD);
+  const rawSenderId = Number(cleanEnvValue(process.env.CERILAS_MAIL_SENDER_ID) || "1");
   const senderId = Number.isFinite(rawSenderId) && rawSenderId > 0 ? rawSenderId : 1;
+  const hasLogin = Boolean(email && password);
 
   return {
     baseUrl,
@@ -50,7 +68,8 @@ function getMailConfig() {
     email,
     password,
     senderId,
-    hasAuth: Boolean(staticToken || (email && password)),
+    hasLogin,
+    hasAuth: Boolean(staticToken || hasLogin),
   };
 }
 
@@ -89,12 +108,32 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-async function acquireToken(forceRefresh = false): Promise<string> {
-  const cfg = getMailConfig();
-  if (cfg.staticToken) return cfg.staticToken;
-  if (cachedToken && !forceRefresh) return cachedToken;
+function extractCookieHeader(headers: Headers): string | undefined {
+  const getSetCookie = (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
+  const rawCookies =
+    typeof getSetCookie === "function"
+      ? getSetCookie.call(headers)
+      : headers.get("set-cookie")
+        ? [headers.get("set-cookie") as string]
+        : [];
 
-  if (!cfg.baseUrl || !cfg.email || !cfg.password) {
+  const pairs = rawCookies
+    .map((entry) => entry.split(";")[0]?.trim())
+    .filter((pair): pair is string => Boolean(pair && pair.includes("=")));
+
+  return pairs.length > 0 ? pairs.join("; ") : undefined;
+}
+
+async function acquireAuth(forceLogin = false): Promise<CerilasAuth> {
+  const cfg = getMailConfig();
+  if (!forceLogin && cfg.staticToken) {
+    return { token: cfg.staticToken };
+  }
+  if (!forceLogin && cachedAuth) {
+    return cachedAuth;
+  }
+
+  if (!cfg.baseUrl || !cfg.hasLogin) {
     throw new Error("Cerilas Mail API credentials are not configured.");
   }
 
@@ -110,22 +149,31 @@ async function acquireToken(forceRefresh = false): Promise<string> {
     throw new Error(`Cerilas login failed (${res.status}): ${errText.slice(0, 200)}`);
   }
 
-  const data = (await res.json()) as LoginResponseShape;
-  const token =
+  const data = (await res.json().catch(() => ({}))) as LoginResponseShape;
+  const token = (
     data.token ||
     data.accessToken ||
     data.access_token ||
     data.jwt ||
+    data.sessionToken ||
     data.data?.token ||
     data.data?.accessToken ||
-    data.data?.access_token;
+    data.data?.access_token ||
+    data.data?.jwt ||
+    data.data?.sessionToken ||
+    ""
+  )
+    .replace(/^bearer\s+/i, "")
+    .trim();
 
-  if (!token) {
-    throw new Error("Cerilas login response did not include an auth token.");
+  const cookieHeader = extractCookieHeader(res.headers);
+
+  if (!token && !cookieHeader) {
+    throw new Error("Cerilas login response did not include an auth token or session cookie.");
   }
 
-  cachedToken = token;
-  return token;
+  cachedAuth = { token, cookieHeader };
+  return cachedAuth;
 }
 
 export async function sendCerilasMail({
@@ -149,13 +197,20 @@ export async function sendCerilasMail({
     };
   }
 
-  const attemptSend = async (token: string) =>
-    fetch(`${cfg.baseUrl}/api/mail/send`, {
+  const attemptSend = async (auth: CerilasAuth) => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (auth.token) {
+      headers.Authorization = `Bearer ${auth.token}`;
+    }
+    if (auth.cookieHeader) {
+      headers.Cookie = auth.cookieHeader;
+    }
+
+    return fetch(`${cfg.baseUrl}/api/mail/send`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
+      headers,
       body: JSON.stringify({
         senderId: cfg.senderId,
         to,
@@ -165,13 +220,17 @@ export async function sendCerilasMail({
       }),
       signal: AbortSignal.timeout(8000),
     });
+  };
 
-  let token = await acquireToken(false);
-  let res = await attemptSend(token);
+  let auth = await acquireAuth(false);
+  let res = await attemptSend(auth);
 
-  if (res.status === 401 && !cfg.staticToken) {
-    token = await acquireToken(true);
-    res = await attemptSend(token);
+  if (res.status === 401 || res.status === 403) {
+    cachedAuth = null;
+    if (cfg.hasLogin) {
+      auth = await acquireAuth(true);
+      res = await attemptSend(auth);
+    }
   }
 
   if (!res.ok) {
