@@ -31,9 +31,14 @@ export async function getSiteSettings(): Promise<FullSiteData> {
   );
   const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
 
-  const globalSettings = {
+  const rawGlobal = (map.get("global") as Partial<GlobalSettings>) || {};
+  const globalSettings: GlobalSettings = {
     ...SEED_GLOBAL,
-    ...((map.get("global") as Partial<GlobalSettings>) || {}),
+    ...rawGlobal,
+    notification_email:
+      rawGlobal.notification_email ??
+      rawGlobal.contact_email ??
+      SEED_GLOBAL.notification_email,
   };
   const homeSettings = {
     ...SEED_HOME,

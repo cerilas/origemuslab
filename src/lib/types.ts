@@ -17,6 +17,7 @@ export interface GlobalSettings {
   logo_url: string;
   default_lang: Lang;
   contact_email: string;
+  notification_email?: string;
   contact_response_en: string;
   contact_response_tr: string;
   contact_address_en: string;

@@ -237,11 +237,50 @@ export function AdminDashboard({
                     {t("Publications", "Yayın")}
                   </div>
                 </div>
-                <div className="metric-card">
-                  <div className="metric-val">{counts.highlights}</div>
+                <button
+                  type="button"
+                  className="metric-card"
+                  style={{
+                    textAlign: "start",
+                    cursor: "pointer",
+                    borderColor:
+                      counts.messagesNew > 0 ? "var(--accent)" : undefined,
+                  }}
+                  onClick={() => setActiveTab("inbox")}
+                >
+                  <div className="metric-val">{counts.messagesNew}</div>
                   <div className="metric-label">
-                    {t("Highlights", "Gündem Kaydı")}
+                    {t(
+                      "New Contact Inquiries →",
+                      "Yeni İletişim Mesajı →"
+                    )}
                   </div>
+                </button>
+              </div>
+
+              <div className="callout-note mt-3" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <div>
+                  <strong>{t("Notifications:", "Bildirimler:")}</strong>{" "}
+                  <span className="mono">
+                    {siteData.global.notification_email ||
+                      siteData.global.contact_email}
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setActiveTab("inbox")}
+                  >
+                    {t("Open Contact Inbox", "Gelen Mesajları Aç")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setActiveTab("global")}
+                  >
+                    {t("Notification Settings", "Bildirim Ayarı")}
+                  </button>
                 </div>
               </div>
 
@@ -281,6 +320,11 @@ export function AdminDashboard({
 
           {activeTab === "inbox" && (
             <InboxManager
+              notificationEmail={
+                siteData.global.notification_email ||
+                siteData.global.contact_email
+              }
+              onOpenNotificationSettings={() => setActiveTab("global")}
               onCountChange={(n) =>
                 setCounts((prev) => ({ ...prev, messagesNew: n }))
               }

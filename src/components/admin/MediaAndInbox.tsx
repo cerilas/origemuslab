@@ -208,19 +208,32 @@ export function MediaManager() {
 }
 
 export function InboxManager({
+  notificationEmail,
+  onOpenNotificationSettings,
   onCountChange,
 }: {
+  notificationEmail?: string;
+  onOpenNotificationSettings?: () => void;
   onCountChange?: (n: number) => void;
 }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "new" | "read" | "archived"
+  >("all");
+  const [refreshing, setRefreshing] = useState(false);
 
   const refreshMessages = async () => {
-    const res = await fetch("/api/contact");
-    if (res.ok) {
-      const data = (await res.json()) as { items: ContactMessage[] };
-      setMessages(data.items);
-      onCountChange?.(data.items.filter((m) => m.status === "new").length);
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/contact");
+      if (res.ok) {
+        const data = (await res.json()) as { items: ContactMessage[] };
+        setMessages(data.items);
+        onCountChange?.(data.items.filter((m) => m.status === "new").length);
+      }
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -255,22 +268,102 @@ export function InboxManager({
     await refreshMessages();
   };
 
+  const filtered =
+    statusFilter === "all"
+      ? messages
+      : messages.filter((m) => m.status === statusFilter);
+
+  const formatDate = (iso: string) => {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return iso;
+    return parsed.toLocaleString(lang === "tr" ? "tr-TR" : "en-US", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   return (
-    <div>
-      <div className="section-header">
-        <h2 className="section-title">
-          {t("Contact Inquiries", "İletişim Talepleri")}
-        </h2>
-        <span className="section-meta">{messages.length} TOTAL</span>
+    <div style={{ display: "grid", gap: "14px" }}>
+      <div className="section-header" style={{ marginBottom: 0 }}>
+        <div>
+          <h2 className="section-title">
+            {t("Contact Inquiries", "Gelen İletişim Mesajları")}
+          </h2>
+          <span className="section-meta">
+            {messages.filter((m) => m.status === "new").length}{" "}
+            {t("NEW", "YENİ")} · {messages.length} {t("TOTAL", "TOPLAM")}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={refreshing}
+          onClick={refreshMessages}
+        >
+          {refreshing ? t("Refreshing...", "Yenileniyor...") : t("Refresh", "Yenile")}
+        </button>
       </div>
 
-      {messages.length === 0 ? (
+      {notificationEmail && (
+        <div
+          className="callout-note"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "10px",
+            flexWrap: "wrap",
+            margin: 0,
+          }}
+        >
+          <div>
+            <strong>{t("Auto-mail recipient:", "Otomatik mail alıcısı:")}</strong>{" "}
+            <span className="mono">{notificationEmail}</span>
+          </div>
+          {onOpenNotificationSettings && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={onOpenNotificationSettings}
+            >
+              {t("Change Recipient / Test Mail", "Alıcıyı Değiştir / Test Et")}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="meta-row" role="group" aria-label="Filter messages">
+        {(
+          [
+            { id: "all", en: "All", tr: "Tümü" },
+            { id: "new", en: "New", tr: "Yeni" },
+            { id: "read", en: "Read", tr: "Okundu" },
+            { id: "archived", en: "Archived", tr: "Arşiv" },
+          ] as const
+        ).map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={`btn btn-sm ${
+              statusFilter === f.id ? "btn-primary" : ""
+            }`}
+            onClick={() => setStatusFilter(f.id)}
+          >
+            {t(f.en, f.tr)}
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
         <div className="callout-note">
-          {t("No contact messages yet.", "Henüz gelen iletişim mesajı yok.")}
+          {t("No matching contact messages.", "Gösterilecek iletişim mesajı yok.")}
         </div>
       ) : (
         <div style={{ display: "grid", gap: "12px" }}>
-          {messages.map((m) => (
+          {filtered.map((m) => (
             <article key={m.id} className="sci-card">
               <div
                 style={{
@@ -286,6 +379,9 @@ export function InboxManager({
                   {m.organization && (
                     <span className="muted"> ({m.organization})</span>
                   )}
+                  <div className="muted mono" style={{ fontSize: "11px", marginTop: "2px" }}>
+                    #{m.id} · {formatDate(m.created_at)}
+                  </div>
                 </div>
                 <div className="meta-row">
                   <span
@@ -300,6 +396,14 @@ export function InboxManager({
               </div>
               <p style={{ whiteSpace: "pre-wrap" }}>{m.message}</p>
               <div className="meta-row">
+                <a
+                  href={`mailto:${m.email}?subject=${encodeURIComponent(
+                    `Re: ${m.topic || "Origemus"}`
+                  )}`}
+                  className="btn btn-sm btn-primary"
+                >
+                  {t("Reply by Email", "E-posta ile Yanıtla")}
+                </a>
                 <button
                   type="button"
                   className="btn btn-sm"

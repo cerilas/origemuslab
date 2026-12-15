@@ -21,6 +21,7 @@ export const SEED_GLOBAL: GlobalSettings = {
   logo_url: "/logo.svg",
   default_lang: "en",
   contact_email: "eroglu.yunus@gmail.com",
+  notification_email: "eroglu.yunus@gmail.com",
   contact_response_en: "1–3 business days",
   contact_response_tr: "1–3 iş günü",
   contact_address_en:

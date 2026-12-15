@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus, Save, Trash2, Upload } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Mail, Plus, Save, Send, Trash2, Upload } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import type {
   AboutSettings,
@@ -94,6 +94,85 @@ export function SiteSettingsEditor({
   );
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
+  const [mailEnvStatus, setMailEnvStatus] = useState<{
+    configured: boolean;
+    hasBaseUrl: boolean;
+    hasAuth: boolean;
+    senderId: number;
+  } | null>(null);
+  const [testingMail, setTestingMail] = useState(false);
+  const [mailTestResult, setMailTestResult] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (section !== "global") return;
+    let active = true;
+    fetch("/api/contact/test-mail")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(
+        (
+          d: {
+            configured: boolean;
+            hasBaseUrl: boolean;
+            hasAuth: boolean;
+            senderId: number;
+          } | null
+        ) => {
+          if (active && d) setMailEnvStatus(d);
+        }
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [section]);
+
+  const handleTestMail = async () => {
+    setTestingMail(true);
+    setMailTestResult(null);
+    try {
+      const recipient = (
+        globalVal.notification_email ||
+        globalVal.contact_email ||
+        ""
+      ).trim();
+      const res = await fetch("/api/contact/test-mail", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipient }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        recipients?: string[];
+        error?: string;
+      };
+      if (res.ok && data.ok) {
+        setMailTestResult({
+          ok: true,
+          text: t(
+            `Test email sent to: ${(data.recipients || [recipient]).join(", ")}`,
+            `Test e-postası gönderildi: ${(data.recipients || [recipient]).join(", ")}`
+          ),
+        });
+      } else {
+        setMailTestResult({
+          ok: false,
+          text:
+            data.error ||
+            t("Test email could not be sent.", "Test e-postası gönderilemedi."),
+        });
+      }
+    } catch {
+      setMailTestResult({
+        ok: false,
+        text: t("Network error while testing mail.", "Test sırasında ağ hatası oluştu."),
+      });
+    } finally {
+      setTestingMail(false);
+    }
+  };
 
   const saveSection = async (key: SettingsSection, value: unknown) => {
     setSaving(true);
@@ -216,6 +295,102 @@ export function SiteSettingsEditor({
               setGlobalVal({ ...globalVal, contact_email: e.target.value })
             }
           />
+        </div>
+
+        <div className="sci-card" style={{ display: "grid", gap: "12px" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <Mail size={16} style={{ color: "var(--accent)" }} />
+              <strong>
+                {t(
+                  "Form Notification Delivery (Cerilas Mail API)",
+                  "İletişim Formu Bildirim Ayarı (Cerilas Mail API)"
+                )}
+              </strong>
+            </div>
+            {mailEnvStatus && (
+              <span
+                className={`badge ${
+                  mailEnvStatus.configured ? "badge-accent" : ""
+                }`}
+              >
+                {mailEnvStatus.configured
+                  ? t(
+                      `API Ready · Sender #${mailEnvStatus.senderId}`,
+                      `API Hazır · Sender #${mailEnvStatus.senderId}`
+                    )
+                  : t(
+                      "Env Missing (CERILAS_MAIL_BASE_URL / Auth)",
+                      "Env Eksik (CERILAS_MAIL_BASE_URL / Auth)"
+                    )}
+              </span>
+            )}
+          </div>
+
+          <div className="field-group" style={{ margin: 0 }}>
+            <label htmlFor="notification-email-input" className="field-label">
+              {t(
+                "Send Form Notifications To",
+                "Bildirimleri Şuraya Gönder (E-posta)"
+              )}
+            </label>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <input
+                id="notification-email-input"
+                className="input"
+                style={{ flex: "1 1 260px" }}
+                placeholder="bildirim@origemus.com, yedek@cerilas.com"
+                value={globalVal.notification_email ?? ""}
+                onChange={(e) =>
+                  setGlobalVal({
+                    ...globalVal,
+                    notification_email: e.target.value,
+                  })
+                }
+              />
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={testingMail}
+                onClick={handleTestMail}
+              >
+                <Send size={13} />
+                <span>
+                  {testingMail
+                    ? t("Sending...", "Gönderiliyor...")
+                    : t("Send Test Mail", "Test Mail Gönder")}
+                </span>
+              </button>
+            </div>
+            <p className="muted" style={{ fontSize: "12px", marginTop: "6px" }}>
+              {t(
+                "New contact form submissions are saved to Contact Inquiries and automatically emailed here via Cerilas Mail API (/api/mail/send). Separate multiple addresses with commas.",
+                "İletişim formundan gelen tüm mesajlar Gelen Mesajlar bölümüne kaydedilir ve Cerilas Mail API (/api/mail/send) üzerinden buraya otomatik mail gönderilir. Birden fazla adres için virgül kullanabilirsiniz."
+              )}
+            </p>
+          </div>
+
+          {mailTestResult && (
+            <div
+              className="callout-note"
+              style={{
+                borderColor: mailTestResult.ok
+                  ? "var(--accent)"
+                  : "var(--danger)",
+                margin: 0,
+              }}
+            >
+              {mailTestResult.text}
+            </div>
+          )}
         </div>
 
         <DualInput

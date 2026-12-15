@@ -1,0 +1,248 @@
+export interface ContactMailPayload {
+  id?: number;
+  name: string;
+  email: string;
+  organization?: string;
+  topic?: string;
+  message: string;
+  recipientList: string;
+}
+
+export interface MailSendResult {
+  sent: boolean;
+  skipped?: boolean;
+  reason?: string;
+  recipients?: string[];
+}
+
+interface LoginResponseShape {
+  token?: string;
+  accessToken?: string;
+  access_token?: string;
+  jwt?: string;
+  data?: {
+    token?: string;
+    accessToken?: string;
+    access_token?: string;
+  };
+}
+
+let cachedToken: string | null = null;
+
+function getMailConfig() {
+  const baseUrl = (
+    process.env.CERILAS_MAIL_BASE_URL ||
+    process.env.CERILAS_MAIL_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
+  const staticToken = (process.env.CERILAS_MAIL_TOKEN || "").trim();
+  const email = (process.env.CERILAS_MAIL_EMAIL || "").trim();
+  const password = (process.env.CERILAS_MAIL_PASSWORD || "").trim();
+  const rawSenderId = Number(process.env.CERILAS_MAIL_SENDER_ID || "1");
+  const senderId = Number.isFinite(rawSenderId) && rawSenderId > 0 ? rawSenderId : 1;
+
+  return {
+    baseUrl,
+    staticToken,
+    email,
+    password,
+    senderId,
+    hasAuth: Boolean(staticToken || (email && password)),
+  };
+}
+
+export function getCerilasMailStatus() {
+  const cfg = getMailConfig();
+  return {
+    configured: Boolean(cfg.baseUrl && cfg.hasAuth),
+    hasBaseUrl: Boolean(cfg.baseUrl),
+    hasAuth: cfg.hasAuth,
+    senderId: cfg.senderId,
+  };
+}
+
+export function parseRecipients(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[,;\s]+/)) {
+    const clean = part.trim();
+    if (!clean) continue;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function acquireToken(forceRefresh = false): Promise<string> {
+  const cfg = getMailConfig();
+  if (cfg.staticToken) return cfg.staticToken;
+  if (cachedToken && !forceRefresh) return cachedToken;
+
+  if (!cfg.baseUrl || !cfg.email || !cfg.password) {
+    throw new Error("Cerilas Mail API credentials are not configured.");
+  }
+
+  const res = await fetch(`${cfg.baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: cfg.email, password: cfg.password }),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Cerilas login failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+
+  const data = (await res.json()) as LoginResponseShape;
+  const token =
+    data.token ||
+    data.accessToken ||
+    data.access_token ||
+    data.jwt ||
+    data.data?.token ||
+    data.data?.accessToken ||
+    data.data?.access_token;
+
+  if (!token) {
+    throw new Error("Cerilas login response did not include an auth token.");
+  }
+
+  cachedToken = token;
+  return token;
+}
+
+export async function sendCerilasMail({
+  to,
+  cc,
+  subject,
+  html,
+}: {
+  to: string;
+  cc?: string[];
+  subject: string;
+  html: string;
+}): Promise<MailSendResult> {
+  const cfg = getMailConfig();
+  if (!cfg.baseUrl || !cfg.hasAuth) {
+    return {
+      sent: false,
+      skipped: true,
+      reason:
+        "Cerilas Mail API env variables (CERILAS_MAIL_BASE_URL and token or login) are not set.",
+    };
+  }
+
+  const attemptSend = async (token: string) =>
+    fetch(`${cfg.baseUrl}/api/mail/send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        senderId: cfg.senderId,
+        to,
+        ...(cc && cc.length > 0 ? { cc } : {}),
+        subject,
+        html,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+  let token = await acquireToken(false);
+  let res = await attemptSend(token);
+
+  if (res.status === 401 && !cfg.staticToken) {
+    token = await acquireToken(true);
+    res = await attemptSend(token);
+  }
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Cerilas mail send failed (${res.status}): ${errText.slice(0, 250)}`);
+  }
+
+  return {
+    sent: true,
+    recipients: [to, ...(cc || [])],
+  };
+}
+
+export async function sendContactNotificationEmail(
+  payload: ContactMailPayload
+): Promise<MailSendResult> {
+  const recipients = parseRecipients(payload.recipientList);
+  if (recipients.length === 0) {
+    return {
+      sent: false,
+      skipped: true,
+      reason: "No valid notification recipient email is configured.",
+    };
+  }
+
+  const safeName = escapeHtml(payload.name);
+  const safeEmail = escapeHtml(payload.email);
+  const safeOrg = payload.organization ? escapeHtml(payload.organization) : "—";
+  const safeTopic = payload.topic ? escapeHtml(payload.topic) : "Genel İletişim / General Inquiry";
+  const safeMessage = escapeHtml(payload.message).replace(/\r?\n/g, "<br/>");
+  const subjectTopic = (payload.topic || "Yeni İletişim Mesajı").slice(0, 80);
+
+  const html = `
+    <div style="font-family:Roboto,Arial,sans-serif;max-width:620px;margin:0 auto;color:#0a1a2f;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+      <div style="background:#0a1a2f;color:#f8fafc;padding:18px 22px;">
+        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#47c1bf;font-weight:700;">ORIGEMUS · CONTACT FORM</div>
+        <h1 style="margin:6px 0 0;font-size:18px;font-weight:700;">Yeni İletişim Talebi${payload.id ? ` (#${payload.id})` : ""}</h1>
+      </div>
+      <div style="padding:20px 22px;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px;">
+          <tr>
+            <td style="padding:7px 0;color:#64748b;width:130px;vertical-align:top;"><strong>Ad Soyad:</strong></td>
+            <td style="padding:7px 0;color:#0a1a2f;">${safeName}</td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;color:#64748b;vertical-align:top;"><strong>E-posta:</strong></td>
+            <td style="padding:7px 0;"><a href="mailto:${safeEmail}" style="color:#0d7a78;">${safeEmail}</a></td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;color:#64748b;vertical-align:top;"><strong>Kurum:</strong></td>
+            <td style="padding:7px 0;color:#0a1a2f;">${safeOrg}</td>
+          </tr>
+          <tr>
+            <td style="padding:7px 0;color:#64748b;vertical-align:top;"><strong>Konu:</strong></td>
+            <td style="padding:7px 0;color:#0a1a2f;">${safeTopic}</td>
+          </tr>
+        </table>
+        <div style="background:#f7f8fa;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.6;color:#1e293b;">
+          ${safeMessage}
+        </div>
+        <p style="margin:16px 0 0;font-size:12px;color:#64748b;">
+          Bu bildirim Origemus iletişim formu üzerinden otomatik olarak gönderilmiştir. Admin panelindeki <strong>Gelen Mesajlar</strong> sekmesinden de tüm kayıtları yönetebilirsiniz.
+        </p>
+      </div>
+    </div>
+  `.trim();
+
+  return sendCerilasMail({
+    to: recipients[0],
+    cc: recipients.slice(1),
+    subject: `[Origemus] ${subjectTopic} — ${payload.name.slice(0, 60)}`,
+    html,
+  });
+}
