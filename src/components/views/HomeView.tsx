@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -16,7 +16,6 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import Antigravity from "@/components/Antigravity";
-import { defaultProjectCover } from "@/lib/default-covers";
 import type {
   HighlightItem,
   HomeSettings,
@@ -26,44 +25,6 @@ import type {
 } from "@/lib/types";
 
 type LabTab = "uav" | "game" | "portfolio" | "ai";
-
-const DOMAIN_BRIEFS: Record<string, { en: string; tr: string }> = {
-  uav: {
-    en: "Task allocation, routing, and energy-safe coalition control for multi-UAV fleets under real comms limits.",
-    tr: "Haberleşme ve batarya kısıtları altında çoklu İHA filoları için görev paylaşımı, rota ve koalisyon kontrolü.",
-  },
-  game: {
-    en: "Incentive-compatible pricing, fair Shapley payoff allocation, and Stackelberg leadership under strategic competition.",
-    tr: "Stratejik rekabet altında teşvik uyumlu fiyatlama, adil Shapley dağılımı ve Stackelberg denge tasarımı.",
-  },
-  energy: {
-    en: "Demand forecasting, DEA/TFDEA efficiency benchmarking, and transition incentives for industrial energy systems.",
-    tr: "Endüstriyel enerji sistemleri için talep tahmini, DEA/TFDEA verimlilik ölçümü ve dönüşüm teşvik analizleri.",
-  },
-  ml: {
-    en: "Gaussian Process (GPR) surrogate search, clean validation benchmarks, and explainable ensemble pipelines.",
-    tr: "Gauss süreci (GPR) vekil modelleri, temiz doğrulama kıyasları ve açıklanabilir topluluk öğrenme hatları.",
-  },
-  portfolio: {
-    en: "Risk-aware asset allocation across BEFAS & pension funds combining game theory with CVaR tail-risk control.",
-    tr: "BEFAS ve emeklilik fonlarında oyun teorisi ile CVaR kuyruk-riski kontrolünü birleştiren varlık tahsisi.",
-  },
-  digital: {
-    en: "Dynamic pricing, consumer perception modeling, and analytical decision support for digital markets.",
-    tr: "Dijital pazarlar için dinamik fiyatlama, tüketici algısı modelleme ve analitik karar destek şablonları.",
-  },
-  tourism: {
-    en: "Stakeholder behavioral nudges and fair Shapley impact sharing for sustainable destination management.",
-    tr: "Sürdürülebilir turizm yönetimi için paydaş analizi, davranışsal dürtme ve adil etki paylaşımı.",
-  },
-};
-
-const HERO_STATUS_TR: Record<string, string> = {
-  "In progress": "Devam ediyor",
-  "Under review": "Değerlendirmede",
-  Published: "Yayımlandı",
-  Demo: "Demo",
-};
 
 const MARQUEE_TAGS = [
   "Game Theory",
@@ -100,63 +61,8 @@ export function HomeView({
   projects: ProjectItem[];
   people: PersonItem[];
 }) {
-  const { lang, theme, t } = useLang();
+  const { theme, t } = useLang();
   const [labTab, setLabTab] = useState<LabTab>("uav");
-  const heroTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  const heroCategories = useMemo(() => {
-    const map = new Map<
-      string,
-      { slug: string; en: string; tr: string; items: ProjectItem[] }
-    >();
-    for (const p of projects) {
-      const existing = map.get(p.category_slug);
-      if (existing) {
-        existing.items.push(p);
-      } else {
-        map.set(p.category_slug, {
-          slug: p.category_slug,
-          en: p.category_en,
-          tr: p.category_tr,
-          items: [p],
-        });
-      }
-    }
-    return Array.from(map.values());
-  }, [projects]);
-
-  const [selectedHeroSlug, setSelectedHeroSlug] = useState<string>(
-    () => heroCategories[0]?.slug || "uav"
-  );
-
-  const activeCategory =
-    heroCategories.find((cat) => cat.slug === selectedHeroSlug) ||
-    heroCategories[0] ||
-    null;
-
-  const activeCategoryIndex = activeCategory
-    ? heroCategories.findIndex((cat) => cat.slug === activeCategory.slug)
-    : -1;
-
-  const handleHeroTabKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    idx: number
-  ) => {
-    if (!heroCategories.length) return;
-    let nextIdx: number | null = null;
-    if (e.key === "ArrowRight") nextIdx = (idx + 1) % heroCategories.length;
-    else if (e.key === "ArrowLeft")
-      nextIdx = (idx - 1 + heroCategories.length) % heroCategories.length;
-    else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = heroCategories.length - 1;
-    if (nextIdx === null) return;
-    e.preventDefault();
-    const target = heroCategories[nextIdx];
-    setSelectedHeroSlug(target.slug);
-    const btn = heroTabRefs.current[nextIdx];
-    btn?.focus();
-    btn?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  };
 
   const labSpecs: Record<
     LabTab,
@@ -282,7 +188,7 @@ export function HomeView({
             clickBurst={true}
           />
         </div>
-        <div className="container hero-split">
+        <div className="container hero-inner hero-foreground">
           <motion.div
             className="hero-copy"
             initial="hidden"
@@ -297,21 +203,15 @@ export function HomeView({
               <span>{t(home.hero_kicker_en, home.hero_kicker_tr)}</span>
             </motion.div>
 
-            <motion.h1 variants={fadeUp} className="hero-title hero-title-left">
+            <motion.h1 variants={fadeUp} className="hero-title">
               {t(home.hero_title_en, home.hero_title_tr)}
             </motion.h1>
 
-            <motion.p
-              variants={fadeUp}
-              className="hero-subtitle hero-subtitle-left"
-            >
+            <motion.p variants={fadeUp} className="hero-subtitle">
               {t(home.hero_subtitle_en, home.hero_subtitle_tr)}
             </motion.p>
 
-            <motion.div
-              variants={fadeUp}
-              className="hero-actions hero-actions-left"
-            >
+            <motion.div variants={fadeUp} className="hero-actions">
               {home.hero_ctas.map((cta, idx) => (
                 <Link
                   key={idx}
@@ -341,206 +241,11 @@ export function HomeView({
               </div>
             </motion.div>
 
-            <motion.p variants={fadeUp} className="hero-proof hero-proof-left">
+            <motion.p variants={fadeUp} className="hero-proof" style={{ marginBlockEnd: 0 }}>
               {t(home.hero_proof_en, home.hero_proof_tr)} ·{" "}
               <Link href="/highlights">{t("Highlights", "Gündem")}</Link> ·{" "}
               <Link href="/publications">{t("Publications", "Yayınlar")}</Link>
             </motion.p>
-          </motion.div>
-
-          {/* Applied Research & Project Explorer */}
-          <motion.div
-            className="hero-visual-stage"
-            initial={{ opacity: 0, scale: 0.96, y: 14 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="visual-frame">
-              <div className="visual-topbar">
-                <span className="hero-explorer-heading">
-                  <Compass
-                    size={15}
-                    style={{ color: "var(--accent)", flexShrink: 0 }}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {t(
-                      "Explore Applied Research by Domain",
-                      "Çalışma Alanına Göre Keşfet"
-                    )}
-                  </span>
-                </span>
-                <Link href="/projects" className="hero-explorer-count mono">
-                  {t(
-                    `${projects.length} Active Studies`,
-                    `${projects.length} Aktif Çalışma`
-                  )}
-                </Link>
-              </div>
-
-              {heroCategories.length > 0 && activeCategory ? (
-                <>
-                  <div
-                    className="hero-domain-tablist"
-                    role="tablist"
-                    aria-label={t(
-                      "Research application domains",
-                      "Araştırma uygulama alanları"
-                    )}
-                  >
-                    {heroCategories.map((cat, idx) => {
-                      const isActive = cat.slug === activeCategory.slug;
-                      return (
-                        <button
-                          key={cat.slug}
-                          ref={(el) => {
-                            heroTabRefs.current[idx] = el;
-                          }}
-                          id={`hero-domain-tab-${cat.slug}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActive}
-                          tabIndex={isActive ? 0 : -1}
-                          className={`hero-domain-tab ${
-                            isActive ? "is-active" : ""
-                          }`}
-                          onClick={(e) => {
-                            setSelectedHeroSlug(cat.slug);
-                            e.currentTarget.scrollIntoView({
-                              block: "nearest",
-                              inline: "nearest",
-                            });
-                          }}
-                          onKeyDown={(e) => handleHeroTabKeyDown(e, idx)}
-                        >
-                          <span>{t(cat.en, cat.tr)}</span>
-                          <span className="hero-domain-tab-count mono">
-                            {cat.items.length}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeCategory.slug}
-                      role="tabpanel"
-                      aria-labelledby={`hero-domain-tab-${activeCategory.slug}`}
-                      className="hero-explorer-body"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.18 }}
-                    >
-                      <div className="hero-domain-banner">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={
-                            activeCategory.items[0]?.cover_image ||
-                            defaultProjectCover(activeCategory.slug)
-                          }
-                          alt={t(activeCategory.en, activeCategory.tr)}
-                        />
-                        <div className="hero-domain-banner-scrim" />
-                        <div className="hero-domain-banner-caption">
-                          <span className="hero-domain-kicker mono">
-                            {t("Focus Area", "Odak Alanı")} ·{" "}
-                            {activeCategoryIndex + 1}/{heroCategories.length}
-                          </span>
-                          <strong>
-                            {t(activeCategory.en, activeCategory.tr)}
-                          </strong>
-                        </div>
-                      </div>
-
-                      <p className="hero-domain-brief">
-                        {DOMAIN_BRIEFS[activeCategory.slug]
-                          ? t(
-                              DOMAIN_BRIEFS[activeCategory.slug].en,
-                              DOMAIN_BRIEFS[activeCategory.slug].tr
-                            )
-                          : t(
-                              activeCategory.items[0]?.summary_en || "",
-                              activeCategory.items[0]?.summary_tr || ""
-                            )}
-                      </p>
-
-                      <div className="hero-domain-projects">
-                        {activeCategory.items.slice(0, 3).map((proj) => {
-                          const statusText =
-                            lang === "tr"
-                              ? HERO_STATUS_TR[proj.status] || proj.status
-                              : proj.status;
-                          return (
-                            <Link
-                              key={proj.id}
-                              href={`/projects#${activeCategory.slug}`}
-                              className="hero-project-row"
-                            >
-                              <div className="hero-project-main">
-                                <span className="hero-project-title">
-                                  {t(proj.title_en, proj.title_tr)}
-                                </span>
-                                <span className="hero-project-summary">
-                                  {t(proj.summary_en, proj.summary_tr)}
-                                </span>
-                              </div>
-                              <div className="hero-project-meta">
-                                {statusText && (
-                                  <span className="hero-status-pill mono">
-                                    {statusText}
-                                  </span>
-                                )}
-                                <ArrowUpRight
-                                  size={14}
-                                  style={{ color: "var(--accent)", flexShrink: 0 }}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-
-                      <div className="hero-explorer-footer">
-                        <Link
-                          href={`/projects#${activeCategory.slug}`}
-                          className="hero-explorer-link"
-                        >
-                          <span>
-                            {t(
-                              `Open ${activeCategory.en} projects`,
-                              `${activeCategory.tr} projelerini aç`
-                            )}
-                          </span>
-                          <ArrowRight size={13} aria-hidden="true" />
-                        </Link>
-                        <Link
-                          href="/model-library"
-                          className="hero-explorer-secondary mono"
-                        >
-                          {t("Model Library →", "Model Kütüphanesi →")}
-                        </Link>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </>
-              ) : (
-                <div className="hero-explorer-body">
-                  <div className="hero-domain-banner">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={home.hero_image_url || "/img/visuals/hero-system.jpg"}
-                      alt="Origemus Applied Decision Systems"
-                    />
-                  </div>
-                  <p className="hero-domain-brief">
-                    {t(home.intro_text_en, home.intro_text_tr)}
-                  </p>
-                </div>
-              )}
-            </div>
           </motion.div>
         </div>
       </section>
