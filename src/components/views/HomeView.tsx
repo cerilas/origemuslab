@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity,
   ArrowRight,
   ArrowUpRight,
   Compass,
@@ -17,6 +16,7 @@ import {
 import { useLang } from "@/components/LanguageProvider";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import Antigravity from "@/components/Antigravity";
+import { defaultProjectCover } from "@/lib/default-covers";
 import type {
   HighlightItem,
   HomeSettings,
@@ -25,8 +25,45 @@ import type {
   PublicationItem,
 } from "@/lib/types";
 
-type HeroLens = "equilibria" | "uav" | "surrogate";
 type LabTab = "uav" | "game" | "portfolio" | "ai";
+
+const DOMAIN_BRIEFS: Record<string, { en: string; tr: string }> = {
+  uav: {
+    en: "Task allocation, routing, and energy-safe coalition control for multi-UAV fleets under real comms limits.",
+    tr: "Haberleşme ve batarya kısıtları altında çoklu İHA filoları için görev paylaşımı, rota ve koalisyon kontrolü.",
+  },
+  game: {
+    en: "Incentive-compatible pricing, fair Shapley payoff allocation, and Stackelberg leadership under strategic competition.",
+    tr: "Stratejik rekabet altında teşvik uyumlu fiyatlama, adil Shapley dağılımı ve Stackelberg denge tasarımı.",
+  },
+  energy: {
+    en: "Demand forecasting, DEA/TFDEA efficiency benchmarking, and transition incentives for industrial energy systems.",
+    tr: "Endüstriyel enerji sistemleri için talep tahmini, DEA/TFDEA verimlilik ölçümü ve dönüşüm teşvik analizleri.",
+  },
+  ml: {
+    en: "Gaussian Process (GPR) surrogate search, clean validation benchmarks, and explainable ensemble pipelines.",
+    tr: "Gauss süreci (GPR) vekil modelleri, temiz doğrulama kıyasları ve açıklanabilir topluluk öğrenme hatları.",
+  },
+  portfolio: {
+    en: "Risk-aware asset allocation across BEFAS & pension funds combining game theory with CVaR tail-risk control.",
+    tr: "BEFAS ve emeklilik fonlarında oyun teorisi ile CVaR kuyruk-riski kontrolünü birleştiren varlık tahsisi.",
+  },
+  digital: {
+    en: "Dynamic pricing, consumer perception modeling, and analytical decision support for digital markets.",
+    tr: "Dijital pazarlar için dinamik fiyatlama, tüketici algısı modelleme ve analitik karar destek şablonları.",
+  },
+  tourism: {
+    en: "Stakeholder behavioral nudges and fair Shapley impact sharing for sustainable destination management.",
+    tr: "Sürdürülebilir turizm yönetimi için paydaş analizi, davranışsal dürtme ve adil etki paylaşımı.",
+  },
+};
+
+const HERO_STATUS_TR: Record<string, string> = {
+  "In progress": "Devam ediyor",
+  "Under review": "Değerlendirmede",
+  Published: "Yayımlandı",
+  Demo: "Demo",
+};
 
 const MARQUEE_TAGS = [
   "Game Theory",
@@ -63,49 +100,62 @@ export function HomeView({
   projects: ProjectItem[];
   people: PersonItem[];
 }) {
-  const { theme, t } = useLang();
-  const [heroLens, setHeroLens] = useState<HeroLens>("equilibria");
+  const { lang, theme, t } = useLang();
   const [labTab, setLabTab] = useState<LabTab>("uav");
+  const heroTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const heroLenses: Record<
-    HeroLens,
-    {
-      code: string;
-      labelEn: string;
-      labelTr: string;
-      metricEn: string;
-      metricTr: string;
-      subEn: string;
-      subTr: string;
+  const heroCategories = useMemo(() => {
+    const map = new Map<
+      string,
+      { slug: string; en: string; tr: string; items: ProjectItem[] }
+    >();
+    for (const p of projects) {
+      const existing = map.get(p.category_slug);
+      if (existing) {
+        existing.items.push(p);
+      } else {
+        map.set(p.category_slug, {
+          slug: p.category_slug,
+          en: p.category_en,
+          tr: p.category_tr,
+          items: [p],
+        });
+      }
     }
-  > = {
-    equilibria: {
-      code: "NASH // SHAPLEY",
-      labelEn: "Strategic Equilibria",
-      labelTr: "Stratejik Denge",
-      metricEn: "Payoff Stability · Coalition Core",
-      metricTr: "Getiri İstikrarı · Koalisyon Çekirdeği",
-      subEn: "Multi-actor incentives & fair allocation",
-      subTr: "Çok aktörlü teşvikler & adil dağılım",
-    },
-    uav: {
-      code: "MULTI-UAV // COALITION",
-      labelEn: "Autonomous Routing",
-      labelTr: "Otonom Rota",
-      metricEn: "Energy-Aware · Decentralized",
-      metricTr: "Enerji-Duyarlı · Merkeziyetsiz",
-      subEn: "Dynamic task allocation under comms limits",
-      subTr: "Haberleşme kısıtları altında görev atama",
-    },
-    surrogate: {
-      code: "GPR // SURROGATE",
-      labelEn: "Uncertainty-Aware AI",
-      labelTr: "Belirsizlik Duyarlı YZ",
-      metricEn: "Calibrated σ(x) · Fast Search",
-      metricTr: "Kalibre σ(x) · Hızlı Arama",
-      subEn: "Gaussian process approximations for decisions",
-      subTr: "Karar süreçleri için Gauss süreci yaklaşımları",
-    },
+    return Array.from(map.values());
+  }, [projects]);
+
+  const [selectedHeroSlug, setSelectedHeroSlug] = useState<string>(
+    () => heroCategories[0]?.slug || "uav"
+  );
+
+  const activeCategory =
+    heroCategories.find((cat) => cat.slug === selectedHeroSlug) ||
+    heroCategories[0] ||
+    null;
+
+  const activeCategoryIndex = activeCategory
+    ? heroCategories.findIndex((cat) => cat.slug === activeCategory.slug)
+    : -1;
+
+  const handleHeroTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    if (!heroCategories.length) return;
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % heroCategories.length;
+    else if (e.key === "ArrowLeft")
+      nextIdx = (idx - 1 + heroCategories.length) % heroCategories.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = heroCategories.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const target = heroCategories[nextIdx];
+    setSelectedHeroSlug(target.slug);
+    const btn = heroTabRefs.current[nextIdx];
+    btn?.focus();
+    btn?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
   const labSpecs: Record<
@@ -298,7 +348,7 @@ export function HomeView({
             </motion.p>
           </motion.div>
 
-          {/* Visual Interactive System Stage */}
+          {/* Applied Research & Project Explorer */}
           <motion.div
             className="hero-visual-stage"
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
@@ -307,175 +357,189 @@ export function HomeView({
           >
             <div className="visual-frame">
               <div className="visual-topbar">
-                <span className="mono" style={{ fontSize: "11px" }}>
-                  <Activity
-                    size={12}
-                    style={{
-                      display: "inline",
-                      marginRight: "6px",
-                      color: "var(--accent)",
-                    }}
-                  />
-                  {heroLenses[heroLens].code}
-                </span>
-                <span className="badge badge-accent">LIVE FRAMEWORK</span>
-              </div>
-
-              <div className="visual-canvas">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={home.hero_image_url || "/img/visuals/hero-system.jpg"}
-                  alt="Origemus Complex Decision Systems Visualization"
-                  className="visual-backdrop-img"
-                />
-
-                {/* Animated Scientific SVG Telemetry Overlay */}
-                <AnimatePresence mode="wait">
-                  <motion.svg
-                    key={heroLens}
-                    viewBox="0 0 400 240"
-                    className="visual-svg-overlay"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.3 }}
+                <span className="hero-explorer-heading">
+                  <Compass
+                    size={15}
+                    style={{ color: "var(--accent)", flexShrink: 0 }}
                     aria-hidden="true"
-                  >
-                    {heroLens === "equilibria" && (
-                      <g>
-                        <motion.path
-                          d="M 55 180 Q 190 40 345 145"
-                          fill="none"
-                          stroke="#47C1BF"
-                          strokeWidth="2"
-                          strokeDasharray="6 4"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1.1 }}
-                        />
-                        <motion.path
-                          d="M 75 65 Q 200 185 330 70"
-                          fill="none"
-                          stroke="#F6F4EF"
-                          strokeOpacity="0.65"
-                          strokeWidth="1.5"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1.1, delay: 0.15 }}
-                        />
-                        <circle
-                          cx="202"
-                          cy="118"
-                          r="7"
-                          fill="#47C1BF"
-                        />
-                        <motion.circle
-                          cx="202"
-                          cy="118"
-                          r="18"
-                          fill="none"
-                          stroke="#47C1BF"
-                          strokeOpacity="0.55"
-                          animate={{ scale: [1, 1.35, 1], opacity: [0.7, 0.15, 0.7] }}
-                          transition={{ duration: 2.6, repeat: Infinity }}
-                        />
-                      </g>
-                    )}
-
-                    {heroLens === "uav" && (
-                      <g>
-                        <motion.path
-                          d="M 45 190 C 120 150, 140 60, 210 85 S 310 140, 355 55"
-                          fill="none"
-                          stroke="#47C1BF"
-                          strokeWidth="2.2"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1 }}
-                        />
-                        <motion.path
-                          d="M 60 90 C 140 120, 200 175, 340 155"
-                          fill="none"
-                          stroke="#F6F4EF"
-                          strokeOpacity="0.7"
-                          strokeWidth="1.5"
-                          strokeDasharray="4 4"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1.1, delay: 0.1 }}
-                        />
-                        {[
-                          [45, 190],
-                          [210, 85],
-                          [355, 55],
-                          [340, 155],
-                        ].map(([cx, cy], idx) => (
-                          <circle
-                            key={idx}
-                            cx={cx}
-                            cy={cy}
-                            r="5"
-                            fill="#47C1BF"
-                          />
-                        ))}
-                      </g>
-                    )}
-
-                    {heroLens === "surrogate" && (
-                      <g>
-                        <motion.path
-                          d="M 35 160 C 100 90, 160 155, 220 95 C 280 40, 320 120, 365 75 L 365 115 C 320 165, 280 85, 220 135 C 160 185, 100 130, 35 190 Z"
-                          fill="#47C1BF"
-                          fillOpacity="0.18"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.6 }}
-                        />
-                        <motion.path
-                          d="M 35 175 C 100 110, 160 170, 220 115 C 280 62, 320 142, 365 95"
-                          fill="none"
-                          stroke="#47C1BF"
-                          strokeWidth="2.4"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ duration: 1 }}
-                        />
-                      </g>
-                    )}
-                  </motion.svg>
-                </AnimatePresence>
-
-                <div className="visual-hud-card">
-                  <div className="mono" style={{ fontSize: "11px", color: "var(--accent)" }}>
+                  />
+                  <span>
                     {t(
-                      heroLenses[heroLens].metricEn,
-                      heroLenses[heroLens].metricTr
+                      "Explore Applied Research by Domain",
+                      "Çalışma Alanına Göre Keşfet"
                     )}
-                  </div>
-                  <div style={{ fontSize: "13px", color: "#f4f3ef" }}>
-                    {t(heroLenses[heroLens].subEn, heroLenses[heroLens].subTr)}
-                  </div>
-                </div>
+                  </span>
+                </span>
+                <Link href="/projects" className="hero-explorer-count mono">
+                  {t(
+                    `${projects.length} Active Studies`,
+                    `${projects.length} Aktif Çalışma`
+                  )}
+                </Link>
               </div>
 
-              <div className="visual-lens-tabs" role="tablist">
-                {(["equilibria", "uav", "surrogate"] as HeroLens[]).map(
-                  (key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={heroLens === key}
-                      className={`lens-btn ${
-                        heroLens === key ? "is-active" : ""
-                      }`}
-                      onClick={() => setHeroLens(key)}
+              {heroCategories.length > 0 && activeCategory ? (
+                <>
+                  <div
+                    className="hero-domain-tablist"
+                    role="tablist"
+                    aria-label={t(
+                      "Research application domains",
+                      "Araştırma uygulama alanları"
+                    )}
+                  >
+                    {heroCategories.map((cat, idx) => {
+                      const isActive = cat.slug === activeCategory.slug;
+                      return (
+                        <button
+                          key={cat.slug}
+                          ref={(el) => {
+                            heroTabRefs.current[idx] = el;
+                          }}
+                          id={`hero-domain-tab-${cat.slug}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          tabIndex={isActive ? 0 : -1}
+                          className={`hero-domain-tab ${
+                            isActive ? "is-active" : ""
+                          }`}
+                          onClick={(e) => {
+                            setSelectedHeroSlug(cat.slug);
+                            e.currentTarget.scrollIntoView({
+                              block: "nearest",
+                              inline: "nearest",
+                            });
+                          }}
+                          onKeyDown={(e) => handleHeroTabKeyDown(e, idx)}
+                        >
+                          <span>{t(cat.en, cat.tr)}</span>
+                          <span className="hero-domain-tab-count mono">
+                            {cat.items.length}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeCategory.slug}
+                      role="tabpanel"
+                      aria-labelledby={`hero-domain-tab-${activeCategory.slug}`}
+                      className="hero-explorer-body"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18 }}
                     >
-                      {t(heroLenses[key].labelEn, heroLenses[key].labelTr)}
-                    </button>
-                  )
-                )}
-              </div>
+                      <div className="hero-domain-banner">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={
+                            activeCategory.items[0]?.cover_image ||
+                            defaultProjectCover(activeCategory.slug)
+                          }
+                          alt={t(activeCategory.en, activeCategory.tr)}
+                        />
+                        <div className="hero-domain-banner-scrim" />
+                        <div className="hero-domain-banner-caption">
+                          <span className="hero-domain-kicker mono">
+                            {t("Focus Area", "Odak Alanı")} ·{" "}
+                            {activeCategoryIndex + 1}/{heroCategories.length}
+                          </span>
+                          <strong>
+                            {t(activeCategory.en, activeCategory.tr)}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <p className="hero-domain-brief">
+                        {DOMAIN_BRIEFS[activeCategory.slug]
+                          ? t(
+                              DOMAIN_BRIEFS[activeCategory.slug].en,
+                              DOMAIN_BRIEFS[activeCategory.slug].tr
+                            )
+                          : t(
+                              activeCategory.items[0]?.summary_en || "",
+                              activeCategory.items[0]?.summary_tr || ""
+                            )}
+                      </p>
+
+                      <div className="hero-domain-projects">
+                        {activeCategory.items.slice(0, 3).map((proj) => {
+                          const statusText =
+                            lang === "tr"
+                              ? HERO_STATUS_TR[proj.status] || proj.status
+                              : proj.status;
+                          return (
+                            <Link
+                              key={proj.id}
+                              href={`/projects#${activeCategory.slug}`}
+                              className="hero-project-row"
+                            >
+                              <div className="hero-project-main">
+                                <span className="hero-project-title">
+                                  {t(proj.title_en, proj.title_tr)}
+                                </span>
+                                <span className="hero-project-summary">
+                                  {t(proj.summary_en, proj.summary_tr)}
+                                </span>
+                              </div>
+                              <div className="hero-project-meta">
+                                {statusText && (
+                                  <span className="hero-status-pill mono">
+                                    {statusText}
+                                  </span>
+                                )}
+                                <ArrowUpRight
+                                  size={14}
+                                  style={{ color: "var(--accent)", flexShrink: 0 }}
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+
+                      <div className="hero-explorer-footer">
+                        <Link
+                          href={`/projects#${activeCategory.slug}`}
+                          className="hero-explorer-link"
+                        >
+                          <span>
+                            {t(
+                              `Open ${activeCategory.en} projects`,
+                              `${activeCategory.tr} projelerini aç`
+                            )}
+                          </span>
+                          <ArrowRight size={13} aria-hidden="true" />
+                        </Link>
+                        <Link
+                          href="/model-library"
+                          className="hero-explorer-secondary mono"
+                        >
+                          {t("Model Library →", "Model Kütüphanesi →")}
+                        </Link>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </>
+              ) : (
+                <div className="hero-explorer-body">
+                  <div className="hero-domain-banner">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={home.hero_image_url || "/img/visuals/hero-system.jpg"}
+                      alt="Origemus Applied Decision Systems"
+                    />
+                  </div>
+                  <p className="hero-domain-brief">
+                    {t(home.intro_text_en, home.intro_text_tr)}
+                  </p>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
