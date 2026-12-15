@@ -145,6 +145,11 @@ export function HomeView({
 
   const recentHighlights = highlights.slice(0, 3);
   const recentPubs = publications.slice(0, 3);
+  const leadScientist =
+    people.find((p) => p.group_slug === "lead") || people[0] || null;
+  const leadAcademicLinks = (leadScientist?.links || [])
+    .filter((l) => l.external)
+    .slice(0, 2);
   const teamMembers = people.filter(
     (p) => !p.name.toLowerCase().includes("partner")
   );
@@ -261,6 +266,73 @@ export function HomeView({
           ))}
         </div>
       </div>
+
+      {/* 2.5) MEET THE LEAD SCIENTIST / FOUNDER BADGE */}
+      {leadScientist && (
+        <section className="founder-strip-section" aria-label="Founder & Lead Scientist">
+          <div className="container">
+            <motion.div
+              className="founder-badge-card"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.25 }}
+              variants={fadeUp}
+            >
+              <Link
+                href="/people"
+                className="founder-badge-avatar-wrap"
+                aria-label={t(leadScientist.display_name_en, leadScientist.display_name_tr)}
+              >
+                <PersonAvatar
+                  src={leadScientist.image_url}
+                  alt={t(leadScientist.display_name_en, leadScientist.display_name_tr)}
+                  name={leadScientist.name}
+                  className="founder-badge-avatar"
+                />
+                <span className="founder-badge-dot" aria-hidden="true" />
+              </Link>
+
+              <div className="founder-badge-info">
+                <div className="founder-badge-eyebrow">
+                  <span className="founder-pill mono">
+                    {t("MEET THE LEAD SCIENTIST", "BAŞ ARAŞTIRMACIYI TANI")}
+                  </span>
+                  <span className="founder-role-tag mono">
+                    {t("Founder", "Kurucu")} · {t(leadScientist.role_en, leadScientist.role_tr)}
+                  </span>
+                </div>
+                <div className="founder-badge-name">
+                  <Link href="/people">
+                    {t(leadScientist.display_name_en, leadScientist.display_name_tr)}
+                  </Link>
+                </div>
+                <p className="founder-badge-affil">
+                  {t(leadScientist.affiliation_en, leadScientist.affiliation_tr)}
+                </p>
+              </div>
+
+              <div className="founder-badge-actions">
+                {leadAcademicLinks.map((lnk, idx) => (
+                  <a
+                    key={idx}
+                    href={lnk.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm btn-ghost"
+                  >
+                    <span>{t(lnk.label_en, lnk.label_tr)}</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                ))}
+                <Link href="/people" className="btn btn-sm btn-primary">
+                  <span>{t("Lead Profile", "Profili İncele")}</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+      )}
 
       {/* 3) METHODOLOGICAL INTRO */}
       <section className="page-section">
