@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Montserrat } from "next/font/google";
+import { JetBrains_Mono, Roboto } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
-const inter = Inter({
+const roboto = Roboto({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin", "latin-ext"],
-  weight: ["600", "700"],
-  variable: "--font-montserrat",
+  weight: ["100", "300", "400", "500", "700", "900"],
+  variable: "--font-roboto",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
@@ -41,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${montserrat.variable} ${jetbrainsMono.variable}`}
+      className={`${roboto.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body>

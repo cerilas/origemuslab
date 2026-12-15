@@ -67,8 +67,8 @@
     --radius-md: 10px;
     --radius-lg: 14px;
     --container-max: 1180px;
-    --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
-    --font-display: var(--font-montserrat), var(--font-inter), sans-serif;
+    --font-sans: var(--font-roboto), system-ui, -apple-system, sans-serif;
+    --font-display: var(--font-roboto), system-ui, -apple-system, sans-serif;
     --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   }
 
@@ -110,6 +110,7 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+    font-weight: 300;
     background-color: var(--bg-base);
     color: var(--text-primary);
     line-height: 1.65;
@@ -449,12 +450,13 @@
     font-weight: 700;
     font-size: clamp(28px, 4.2vw, 44px);
     line-height: 1.14;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     margin-block-end: 18px;
   }
 
   .hero-subtitle {
-    font-size: 16.5px;
+    font-weight: 300;
+    font-size: 17px;
     color: var(--text-secondary);
     max-inline-size: 700px;
     margin-inline: auto;
@@ -583,14 +585,16 @@
   }
 
   .lead-text {
-    font-size: 16px;
+    font-weight: 300;
+    font-size: 16.5px;
     color: var(--text-secondary);
     max-inline-size: 860px;
     line-height: 1.7;
   }
 
   .body-text {
-    font-size: 14.5px;
+    font-weight: 300;
+    font-size: 15px;
     color: var(--text-secondary);
     max-inline-size: 860px;
     line-height: 1.65;
@@ -676,7 +680,8 @@
   }
 
   .sci-card p {
-    font-size: 14px;
+    font-weight: 300;
+    font-size: 14.5px;
     color: var(--text-secondary);
     line-height: 1.6;
   }
@@ -690,14 +695,16 @@
   }
 
   .metric-val {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 26px;
+    font-family: var(--font-display);
+    font-weight: 100;
+    font-size: 38px;
+    letter-spacing: -0.03em;
     color: var(--accent);
-    line-height: 1.1;
+    line-height: 1.05;
   }
 
   .metric-label {
+    font-weight: 300;
     font-size: 13px;
     color: var(--text-secondary);
     margin-block-start: 6px;
