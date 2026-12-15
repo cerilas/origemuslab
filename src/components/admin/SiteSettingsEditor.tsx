@@ -148,7 +148,15 @@ export function SiteSettingsEditor({
         recipients?: string[];
         error?: string;
       };
-      if (res.ok && data.ok) {
+      if (res.status === 401) {
+        setMailTestResult({
+          ok: false,
+          text: t(
+            "Admin session expired (e.g. after SESSION_SECRET change). Please Sign Out and sign in again.",
+            "Admin oturumu geçersiz veya süresi doldu (örn. SESSION_SECRET değişikliği sonrası). Lütfen sağ üstten Çıkış yapıp tekrar giriş yapın."
+          ),
+        });
+      } else if (res.ok && data.ok) {
         setMailTestResult({
           ok: true,
           text: t(
@@ -187,6 +195,13 @@ export function SiteSettingsEditor({
         const updated = (await res.json()) as FullSiteData;
         onSaved(updated);
         setStatus(t("Saved to PostgreSQL.", "PostgreSQL veritabanına kaydedildi."));
+      } else if (res.status === 401) {
+        setStatus(
+          t(
+            "Admin session expired (e.g. after SESSION_SECRET change). Please Sign Out and sign in again.",
+            "Admin oturumu geçersiz veya süresi doldu (örn. SESSION_SECRET değişikliği sonrası). Lütfen sağ üstten Çıkış yapıp tekrar giriş yapın."
+          )
+        );
       } else {
         setStatus(t("Failed to save.", "Kaydetme başarısız."));
       }

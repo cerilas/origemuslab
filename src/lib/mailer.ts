@@ -54,10 +54,13 @@ function cleanEnvValue(raw: string | undefined): string {
   return trimmed;
 }
 
+const DEFAULT_CERILAS_MAIL_BASE_URL = "https://cerilas.com";
+
 function getMailConfig() {
-  const baseUrl = cleanEnvValue(
+  const configuredBase = cleanEnvValue(
     process.env.CERILAS_MAIL_BASE_URL || process.env.CERILAS_MAIL_URL
   ).replace(/\/+$/, "");
+  const baseUrl = configuredBase || DEFAULT_CERILAS_MAIL_BASE_URL;
 
   const email = cleanEnvValue(process.env.CERILAS_MAIL_EMAIL);
   const password = cleanEnvValue(process.env.CERILAS_MAIL_PASSWORD);
@@ -134,7 +137,7 @@ async function loginCerilas(cfg: ReturnType<typeof getMailConfig>): Promise<Ceri
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: cfg.email, password: cfg.password }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(20000),
   });
 
   if (!res.ok) {
@@ -216,7 +219,7 @@ export async function sendCerilasMail({
       subject,
       html,
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(20000),
   });
 
   if (!res.ok) {
