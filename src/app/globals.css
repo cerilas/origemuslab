@@ -1306,10 +1306,21 @@
 
   /* Visual Split Hero */
   .hero-modern {
-    padding-block: 48px 52px;
+    position: relative;
+    overflow: hidden;
+    padding-block: 52px 56px;
+  }
+
+  .hero-antigravity-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
   }
 
   .hero-split {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: 1fr;
     gap: 32px;

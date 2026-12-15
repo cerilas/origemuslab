@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { PersonAvatar } from "@/components/PersonAvatar";
+import Antigravity from "@/components/Antigravity";
 import type {
   HighlightItem,
   HomeSettings,
@@ -62,7 +63,7 @@ export function HomeView({
   projects: ProjectItem[];
   people: PersonItem[];
 }) {
-  const { t } = useLang();
+  const { theme, t } = useLang();
   const [heroLens, setHeroLens] = useState<HeroLens>("equilibria");
   const [labTab, setLabTab] = useState<LabTab>("uav");
 
@@ -210,6 +211,27 @@ export function HomeView({
     <>
       {/* 1) KINETIC VISUAL HERO */}
       <section className="hero hero-modern">
+        <div className="hero-antigravity-bg" aria-hidden="true">
+          <Antigravity
+            colors={
+              theme === "light"
+                ? ["#0D7A78", "#0A1A2F", "#2563EB"]
+                : ["#47C1BF", "#2DD4BF", "#8BB8D6"]
+            }
+            count={1400}
+            magnetRadius={9}
+            ringRadius={7}
+            particleSize={0.85}
+            waveAmplitude={0.85}
+            waveCount={3}
+            ambient={0.22}
+            opacity={theme === "light" ? 0.55 : 0.78}
+            lightMode={theme === "light"}
+            autoAnimate={true}
+            interactive={true}
+            clickBurst={true}
+          />
+        </div>
         <div className="container hero-split">
           <motion.div
             className="hero-copy"
