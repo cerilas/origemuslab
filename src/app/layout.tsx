@@ -24,9 +24,6 @@ export const metadata: Metadata = {
   },
   description:
     "Independent research initiative working on game theory, artificial intelligence, optimization, and complex decision systems.",
-  icons: {
-    icon: "/logo.svg",
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
