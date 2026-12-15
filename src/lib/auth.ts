@@ -18,6 +18,12 @@ export function hashPassword(password: string): string {
   return `${salt}:${hash}`;
 }
 
+export function safeEqualString(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export function verifyPassword(password: string, storedHash: string): boolean {
   const parts = storedHash.split(":");
   if (parts.length !== 2) return false;
@@ -76,25 +82,25 @@ export async function getAdminSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
-export function getSessionCookieConfig(token: string) {
+export function getSessionCookieConfig(token: string, secure?: boolean) {
   return {
     name: SESSION_COOKIE_NAME,
     value: token,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: secure ?? process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   };
 }
 
-export function getClearSessionCookieConfig() {
+export function getClearSessionCookieConfig(secure?: boolean) {
   return {
     name: SESSION_COOKIE_NAME,
     value: "",
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: secure ?? process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
   };
