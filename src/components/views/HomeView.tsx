@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -48,6 +48,20 @@ const fadeUp = {
   }),
 };
 
+function subscribeDesktopQuery(callback: () => void) {
+  const mq = window.matchMedia("(min-width: 768px)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia("(min-width: 768px)").matches;
+}
+
+function getDesktopServerSnapshot() {
+  return false;
+}
+
 export function HomeView({
   home,
   highlights,
@@ -63,6 +77,11 @@ export function HomeView({
 }) {
   const { theme, t } = useLang();
   const [labTab, setLabTab] = useState<LabTab>("uav");
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopQuery,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot
+  );
 
   const labSpecs: Record<
     LabTab,
@@ -173,25 +192,27 @@ export function HomeView({
       {/* 1) KINETIC VISUAL HERO */}
       <section className="hero hero-modern">
         <div className="hero-antigravity-bg" aria-hidden="true">
-          <Antigravity
-            colors={
-              theme === "light"
-                ? ["#0D7A78", "#0A1A2F", "#2563EB"]
-                : ["#47C1BF", "#2DD4BF", "#8BB8D6"]
-            }
-            count={1400}
-            magnetRadius={9}
-            ringRadius={7}
-            particleSize={0.85}
-            waveAmplitude={0.85}
-            waveCount={3}
-            ambient={0.22}
-            opacity={theme === "light" ? 0.55 : 0.78}
-            lightMode={theme === "light"}
-            autoAnimate={true}
-            interactive={true}
-            clickBurst={true}
-          />
+          {isDesktop && (
+            <Antigravity
+              colors={
+                theme === "light"
+                  ? ["#0D7A78", "#0A1A2F", "#2563EB"]
+                  : ["#47C1BF", "#2DD4BF", "#8BB8D6"]
+              }
+              count={1400}
+              magnetRadius={9}
+              ringRadius={7}
+              particleSize={0.85}
+              waveAmplitude={0.85}
+              waveCount={3}
+              ambient={0.22}
+              opacity={theme === "light" ? 0.55 : 0.78}
+              lightMode={theme === "light"}
+              autoAnimate={true}
+              interactive={true}
+              clickBurst={true}
+            />
+          )}
         </div>
         <div className="container hero-inner hero-foreground">
           <motion.div
