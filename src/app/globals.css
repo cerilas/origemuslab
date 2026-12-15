@@ -218,7 +218,7 @@
     }
   }
 
-  .main-nav a {
+  .main-nav > a {
     color: var(--text-secondary);
     font-size: 13px;
     font-weight: 500;
@@ -229,13 +229,13 @@
     white-space: nowrap;
   }
 
-  .main-nav a:hover {
+  .main-nav > a:hover {
     color: var(--text-primary);
     background: var(--bg-surface-hover);
     text-decoration: none;
   }
 
-  .main-nav a[aria-current="page"] {
+  .main-nav > a[aria-current="page"] {
     color: var(--accent);
     background: var(--accent-soft);
     border-color: color-mix(in oklab, var(--accent) 35%, transparent);
@@ -1289,11 +1289,12 @@
   }
 
   .mega-menu-shell-compact {
-    inline-size: min(92vw, 364px);
+    inline-size: min(92vw, 380px);
   }
 
   .mega-menu {
     inline-size: 100%;
+    overflow: hidden;
     background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
@@ -1326,7 +1327,15 @@
     border: 1px solid transparent;
     color: var(--text-primary);
     text-decoration: none;
+    white-space: normal;
+    min-width: 0;
+    text-align: start;
     transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mega-item > span:last-child {
+    min-width: 0;
+    flex: 1;
   }
 
   .mega-item:hover {
@@ -1351,6 +1360,7 @@
     display: block;
     font-size: 13.5px;
     font-weight: 600;
+    overflow-wrap: break-word;
   }
 
   .mega-desc {
@@ -1359,6 +1369,7 @@
     color: var(--text-muted);
     line-height: 1.4;
     margin-block-start: 2px;
+    overflow-wrap: break-word;
   }
 
   .mega-visual-card {
