@@ -105,6 +105,31 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
   const [openMenu, setOpenMenu] = useState<"research" | "outputs" | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openDropdown = (menu: "research" | "outputs") => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenMenu(menu);
+  };
+
+  const scheduleCloseDropdown = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setOpenMenu(null);
+      closeTimerRef.current = null;
+    }, 180);
+  };
+
+  const closeDropdownNow = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenMenu(null);
+  };
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -112,17 +137,18 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
         e.preventDefault();
         setCmdOpen((v) => !v);
       } else if (e.key === "Escape") {
-        setOpenMenu(null);
+        closeDropdownNow();
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
+        closeDropdownNow();
       }
     };
     window.addEventListener("keydown", handleKey);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       window.removeEventListener("keydown", handleKey);
       document.removeEventListener("mousedown", handleClickOutside);
     };
@@ -197,8 +223,8 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
             {/* Research Mega-Dropdown */}
             <div
               className="nav-dropdown-wrap"
-              onMouseEnter={() => setOpenMenu("research")}
-              onMouseLeave={() => setOpenMenu(null)}
+              onMouseEnter={() => openDropdown("research")}
+              onMouseLeave={scheduleCloseDropdown}
             >
               <button
                 type="button"
@@ -207,9 +233,9 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
                 }`}
                 aria-expanded={openMenu === "research"}
                 onClick={() =>
-                  setOpenMenu((prev) =>
-                    prev === "research" ? null : "research"
-                  )
+                  openMenu === "research"
+                    ? closeDropdownNow()
+                    : openDropdown("research")
                 }
               >
                 {isResearchActive && (
@@ -241,56 +267,62 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
 
               <AnimatePresence>
                 {openMenu === "research" && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ duration: 0.16, ease: "easeOut" }}
-                    className="mega-menu"
+                  <div
+                    className="mega-menu-shell"
+                    onMouseEnter={() => openDropdown("research")}
+                    onMouseLeave={scheduleCloseDropdown}
                   >
-                    <div className="mega-grid">
-                      <div className="mega-items">
-                        {RESEARCH_MENU.map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className="mega-item"
-                            onClick={() => setOpenMenu(null)}
-                          >
-                            <span className="mega-icon">{item.icon}</span>
-                            <span>
-                              <strong className="mega-title">
-                                {t(item.en, item.tr)}
-                              </strong>
-                              <span className="mega-desc">
-                                {t(item.descEn, item.descTr)}
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.985 }}
+                      transition={{ duration: 0.15, ease: "easeOut" }}
+                      className="mega-menu"
+                    >
+                      <div className="mega-grid">
+                        <div className="mega-items">
+                          {RESEARCH_MENU.map((item) => (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              className="mega-item"
+                              onClick={closeDropdownNow}
+                            >
+                              <span className="mega-icon">{item.icon}</span>
+                              <span>
+                                <strong className="mega-title">
+                                  {t(item.en, item.tr)}
+                                </strong>
+                                <span className="mega-desc">
+                                  {t(item.descEn, item.descTr)}
+                                </span>
                               </span>
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                      <Link
-                        href="/projects#uav"
-                        className="mega-visual-card"
-                        onClick={() => setOpenMenu(null)}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src="/img/visuals/lab-uav.jpg"
-                          alt="Origemus Multi-UAV & Decision Lab"
-                        />
-                        <div className="mega-visual-overlay">
-                          <span className="sci-code">FEATURED LAB</span>
-                          <strong>
-                            {t(
-                              "Multi-UAV & Strategic Systems",
-                              "Çoklu UAV & Stratejik Sistemler"
-                            )}
-                          </strong>
+                            </Link>
+                          ))}
                         </div>
-                      </Link>
-                    </div>
-                  </motion.div>
+                        <Link
+                          href="/projects#uav"
+                          className="mega-visual-card"
+                          onClick={closeDropdownNow}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/img/visuals/lab-uav.jpg"
+                            alt="Origemus Multi-UAV & Decision Lab"
+                          />
+                          <div className="mega-visual-overlay">
+                            <span className="sci-code">FEATURED LAB</span>
+                            <strong>
+                              {t(
+                                "Multi-UAV & Strategic Systems",
+                                "Çoklu UAV & Stratejik Sistemler"
+                              )}
+                            </strong>
+                          </div>
+                        </Link>
+                      </div>
+                    </motion.div>
+                  </div>
                 )}
               </AnimatePresence>
             </div>
@@ -298,8 +330,8 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
             {/* Outputs Mega-Dropdown */}
             <div
               className="nav-dropdown-wrap"
-              onMouseEnter={() => setOpenMenu("outputs")}
-              onMouseLeave={() => setOpenMenu(null)}
+              onMouseEnter={() => openDropdown("outputs")}
+              onMouseLeave={scheduleCloseDropdown}
             >
               <button
                 type="button"
@@ -308,9 +340,9 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
                 }`}
                 aria-expanded={openMenu === "outputs"}
                 onClick={() =>
-                  setOpenMenu((prev) =>
-                    prev === "outputs" ? null : "outputs"
-                  )
+                  openMenu === "outputs"
+                    ? closeDropdownNow()
+                    : openDropdown("outputs")
                 }
               >
                 {isOutputsActive && (
@@ -342,34 +374,40 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
 
               <AnimatePresence>
                 {openMenu === "outputs" && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                    transition={{ duration: 0.16, ease: "easeOut" }}
-                    className="mega-menu mega-menu-compact"
+                  <div
+                    className="mega-menu-shell mega-menu-shell-compact"
+                    onMouseEnter={() => openDropdown("outputs")}
+                    onMouseLeave={scheduleCloseDropdown}
                   >
-                    <div className="mega-items">
-                      {OUTPUTS_MENU.map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          className="mega-item"
-                          onClick={() => setOpenMenu(null)}
-                        >
-                          <span className="mega-icon">{item.icon}</span>
-                          <span>
-                            <strong className="mega-title">
-                              {t(item.en, item.tr)}
-                            </strong>
-                            <span className="mega-desc">
-                              {t(item.descEn, item.descTr)}
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 4, scale: 0.985 }}
+                      transition={{ duration: 0.15, ease: "easeOut" }}
+                      className="mega-menu mega-menu-compact"
+                    >
+                      <div className="mega-items">
+                        {OUTPUTS_MENU.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            className="mega-item"
+                            onClick={closeDropdownNow}
+                          >
+                            <span className="mega-icon">{item.icon}</span>
+                            <span>
+                              <strong className="mega-title">
+                                {t(item.en, item.tr)}
+                              </strong>
+                              <span className="mega-desc">
+                                {t(item.descEn, item.descTr)}
+                              </span>
                             </span>
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  </motion.div>
+                          </Link>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </div>
                 )}
               </AnimatePresence>
             </div>

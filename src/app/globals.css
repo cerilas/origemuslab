@@ -1090,22 +1090,32 @@
     position: relative;
   }
 
-  .mega-menu {
+  .mega-menu-shell {
     position: absolute;
-    inset-block-start: calc(100% + 10px);
+    inset-block-start: 100%;
     inset-inline-start: 50%;
     transform: translateX(-50%);
-    inline-size: min(92vw, 600px);
+    padding-block-start: 10px;
+    padding-inline: 12px;
+    inline-size: min(92vw, 624px);
+    z-index: 60;
+  }
+
+  .mega-menu-shell-compact {
+    inline-size: min(92vw, 364px);
+  }
+
+  .mega-menu {
+    inline-size: 100%;
     background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg);
     padding: 14px;
-    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
-    z-index: 60;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
   }
 
   .mega-menu-compact {
-    inline-size: min(92vw, 340px);
+    inline-size: 100%;
   }
 
   .mega-grid {
