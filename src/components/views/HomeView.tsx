@@ -361,7 +361,12 @@ export function HomeView({
               </h2>
             </div>
             <Link href="/projects" className="btn btn-sm">
-              <span>{t("All 21 Projects", "Tüm 21 Proje")}</span>
+              <span>
+                {t(
+                  `All ${projects.length} Projects`,
+                  `Tüm ${projects.length} Proje`
+                )}
+              </span>
               <ArrowUpRight size={13} />
             </Link>
           </div>

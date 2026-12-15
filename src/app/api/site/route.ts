@@ -10,7 +10,18 @@ const ALLOWED_KEYS = new Set(["global", "home", "about", "pages_meta"]);
 export async function GET() {
   await connection();
   try {
-    const data = await getSiteSettings();
+    const [data, session] = await Promise.all([
+      getSiteSettings(),
+      getAdminSession(),
+    ]);
+    if (!session) {
+      const publicGlobal = { ...data.global };
+      delete publicGlobal.notification_email;
+      return NextResponse.json({
+        ...data,
+        global: publicGlobal,
+      });
+    }
     return NextResponse.json(data);
   } catch (error) {
     console.error("GET /api/site error:", error);

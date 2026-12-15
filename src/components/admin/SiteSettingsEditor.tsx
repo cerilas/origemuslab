@@ -525,39 +525,6 @@ export function SiteSettingsEditor({
           onChangeTr={(v) => setHomeVal({ ...homeVal, hero_proof_tr: v })}
         />
 
-        <div className="field-group">
-          <label className="field-label">Hero Visual Image URL</label>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <input
-              className="input"
-              value={homeVal.hero_image_url || "/img/visuals/hero-system.jpg"}
-              onChange={(e) =>
-                setHomeVal({ ...homeVal, hero_image_url: e.target.value })
-              }
-            />
-            <label className="btn btn-sm" style={{ cursor: "pointer" }}>
-              <Upload size={13} />
-              <input
-                type="file"
-                accept="image/*"
-                className="visually-hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const fd = new FormData();
-                  fd.append("file", file);
-                  const res = await fetch("/api/media", { method: "POST", body: fd });
-                  if (res.ok) {
-                    const data = (await res.json()) as { url: string };
-                    setHomeVal((prev) => ({ ...prev, hero_image_url: data.url }));
-                  }
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-        </div>
-
         <DualInput
           label="Intro Section Title"
           valEn={homeVal.intro_title_en}

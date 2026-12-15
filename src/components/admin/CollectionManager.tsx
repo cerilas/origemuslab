@@ -394,9 +394,11 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
 export function CollectionManager({
   collection,
   onMutate,
+  onCountChange,
 }: {
   collection: CollectionKey;
   onMutate?: () => void;
+  onCountChange?: (count: number) => void;
 }) {
   const { t } = useLang();
   const schema = SCHEMAS[collection];
@@ -405,6 +407,7 @@ export function CollectionManager({
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const delDialogRef = useRef<HTMLDialogElement>(null);
@@ -414,6 +417,7 @@ export function CollectionManager({
     if (res.ok) {
       const data = (await res.json()) as { items: Array<Record<string, unknown>> };
       setItems(data.items);
+      onCountChange?.(data.items.length);
     }
   };
 
@@ -441,6 +445,7 @@ export function CollectionManager({
   }, [items, search]);
 
   const openEditor = (item: Record<string, unknown> | null) => {
+    setSaveError("");
     if (item) {
       setEditing(structuredClone(item));
       setIsNew(false);
@@ -454,12 +459,14 @@ export function CollectionManager({
   const closeEditor = () => {
     dialogRef.current?.close();
     setEditing(null);
+    setSaveError("");
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
     setSaving(true);
+    setSaveError("");
     try {
       const url = isNew
         ? `/api/admin/${collection}`
@@ -474,7 +481,16 @@ export function CollectionManager({
         closeEditor();
         await refreshItems();
         onMutate?.();
+      } else {
+        const errData = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        setSaveError(
+          errData.error || t("Failed to save item.", "Kayıt kaydedilemedi.")
+        );
       }
+    } catch {
+      setSaveError(t("Network error while saving.", "Kaydetme sırasında ağ hatası."));
     } finally {
       setSaving(false);
     }
@@ -658,6 +674,14 @@ export function CollectionManager({
           </div>
 
           <div className="admin-dialog-body">
+            {saveError && (
+              <div
+                className="callout-note"
+                style={{ borderColor: "var(--danger)", margin: 0 }}
+              >
+                {saveError}
+              </div>
+            )}
             {editing &&
               schema.fields.map((field) => {
                 const val = editing[field.key];

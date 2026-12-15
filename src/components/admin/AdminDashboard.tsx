@@ -313,7 +313,13 @@ export function AdminDashboard({
             activeTab === "people" ||
             activeTab === "training" ||
             activeTab === "highlights") && (
-            <CollectionManager key={activeTab} collection={activeTab} />
+            <CollectionManager
+              key={activeTab}
+              collection={activeTab}
+              onCountChange={(n) =>
+                setCounts((prev) => ({ ...prev, [activeTab]: n }))
+              }
+            />
           )}
 
           {activeTab === "media" && <MediaManager />}
