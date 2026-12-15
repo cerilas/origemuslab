@@ -18,14 +18,51 @@ const globalForDb = globalThis as unknown as {
   __pglite?: Promise<PGliteInstance>;
 };
 
-function shouldUseSsl(connectionString: string): boolean | { rejectUnauthorized: boolean } {
+const TRANSIENT_DB_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "57P03",
+  "57P01",
+]);
+
+function resolveConnectionString(): string | undefined {
+  const direct = (
+    process.env.DATABASE_URL ||
+    process.env.DATABASE_PRIVATE_URL ||
+    process.env.DATABASE_PUBLIC_URL ||
+    process.env.POSTGRES_URL ||
+    ""
+  ).trim();
+  if (direct) return direct;
+
+  const host = (process.env.PGHOST || "").trim();
+  const db = (process.env.PGDATABASE || "").trim();
+  if (host && db) {
+    const user = encodeURIComponent(process.env.PGUSER || "postgres");
+    const pass = encodeURIComponent(process.env.PGPASSWORD || "");
+    const port = (process.env.PGPORT || "5432").trim();
+    return `postgresql://${user}:${pass}@${host}:${port}/${db}`;
+  }
+  return undefined;
+}
+
+function shouldUseSsl(
+  connectionString: string
+): boolean | { rejectUnauthorized: boolean } {
   if (process.env.PGSSLMODE === "disable") return false;
   if (process.env.PGSSLMODE === "require") return { rejectUnauthorized: false };
   try {
     const parsed = new URL(connectionString);
     const sslMode = parsed.searchParams.get("sslmode");
     if (sslMode === "disable") return false;
-    if (sslMode === "require" || sslMode === "verify-ca" || sslMode === "verify-full") {
+    if (
+      sslMode === "require" ||
+      sslMode === "verify-ca" ||
+      sslMode === "verify-full" ||
+      sslMode === "prefer"
+    ) {
       return { rejectUnauthorized: false };
     }
     const host = parsed.hostname.toLowerCase();
@@ -43,18 +80,56 @@ function shouldUseSsl(connectionString: string): boolean | { rejectUnauthorized:
   }
 }
 
+function stripSslModeParam(connectionString: string): string {
+  try {
+    const parsed = new URL(connectionString);
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("uselibpqcompat");
+    return parsed.toString();
+  } catch {
+    return connectionString;
+  }
+}
+
+export function getDbDiagnostics(): {
+  hasDatabaseUrl: boolean;
+  host: string | null;
+  sslMode: string;
+} {
+  const conn = resolveConnectionString();
+  if (!conn) {
+    return { hasDatabaseUrl: false, host: null, sslMode: "none" };
+  }
+  try {
+    const parsed = new URL(conn);
+    const ssl = shouldUseSsl(conn);
+    return {
+      hasDatabaseUrl: true,
+      host: parsed.hostname || null,
+      sslMode: ssl ? "tls-no-verify" : "disabled",
+    };
+  } catch {
+    return { hasDatabaseUrl: true, host: "unparsed", sslMode: "unknown" };
+  }
+}
+
 function getPool(): Pool {
   if (!globalForDb.__pgPool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) {
+    const rawUrl = resolveConnectionString();
+    if (!rawUrl) {
       throw new Error("DATABASE_URL environment variable is required.");
     }
-    globalForDb.__pgPool = new Pool({
-      connectionString,
-      ssl: shouldUseSsl(connectionString),
+    const pool = new Pool({
+      connectionString: stripSslModeParam(rawUrl),
+      ssl: shouldUseSsl(rawUrl),
       max: 10,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 8_000,
     });
+    pool.on("error", (err) => {
+      console.error("[pg pool error]", err);
+    });
+    globalForDb.__pgPool = pool;
   }
   return globalForDb.__pgPool;
 }
@@ -72,18 +147,37 @@ async function getPglite(): Promise<PGliteInstance> {
   return globalForDb.__pglite;
 }
 
+function isTransientDbError(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return Boolean(code && TRANSIENT_DB_CODES.has(code));
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function isUsingPglite(): boolean {
-  return !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+  return !resolveConnectionString() && process.env.NODE_ENV !== "production";
 }
 
 export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params: unknown[] = []
 ): Promise<QueryResult<T>> {
-  if (process.env.DATABASE_URL) {
+  const conn = resolveConnectionString();
+  if (conn) {
     const pool = getPool();
-    const res = await pool.query<T>(text, params);
-    return { rows: res.rows, rowCount: res.rowCount };
+    try {
+      const res = await pool.query<T>(text, params);
+      return { rows: res.rows, rowCount: res.rowCount };
+    } catch (err) {
+      if (isTransientDbError(err)) {
+        await sleep(600);
+        const res = await pool.query<T>(text, params);
+        return { rows: res.rows, rowCount: res.rowCount };
+      }
+      throw err;
+    }
   }
 
   if (process.env.NODE_ENV === "production") {
@@ -96,9 +190,19 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 }
 
 export async function execRaw(sql: string): Promise<void> {
-  if (process.env.DATABASE_URL) {
+  const conn = resolveConnectionString();
+  if (conn) {
     const pool = getPool();
-    await pool.query(sql);
+    try {
+      await pool.query(sql);
+    } catch (err) {
+      if (isTransientDbError(err)) {
+        await sleep(600);
+        await pool.query(sql);
+        return;
+      }
+      throw err;
+    }
     return;
   }
   if (process.env.NODE_ENV === "production") {
