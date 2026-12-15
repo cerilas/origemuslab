@@ -53,7 +53,7 @@ function readTheme(): Theme {
   } catch {
     // ignore
   }
-  return "dark";
+  return "light";
 }
 
 export function LanguageProvider({
@@ -72,7 +72,7 @@ export function LanguageProvider({
   const theme = useSyncExternalStore(
     subscribePrefs,
     () => readTheme(),
-    () => "dark" as Theme
+    () => "light" as Theme
   );
 
   useEffect(() => {
