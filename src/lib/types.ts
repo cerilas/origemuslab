@@ -1,0 +1,301 @@
+export type Lang = "en" | "tr";
+
+export interface BilingualLink {
+  label_en: string;
+  label_tr: string;
+  href: string;
+  external?: boolean;
+  variant?: "primary" | "secondary" | "ghost";
+}
+
+export interface GlobalSettings {
+  brand_name: string;
+  brand_tagline_en: string;
+  brand_tagline_tr: string;
+  footer_copyright_en: string;
+  footer_copyright_tr: string;
+  logo_url: string;
+  default_lang: Lang;
+  contact_email: string;
+  contact_response_en: string;
+  contact_response_tr: string;
+  contact_address_en: string;
+  contact_address_tr: string;
+  contact_map_query: string;
+  contact_map_embed_url: string;
+  contact_scope_notes_en: string;
+  contact_scope_notes_tr: string;
+  contact_footer_note_en: string;
+  contact_footer_note_tr: string;
+}
+
+export interface HomeSettings {
+  hero_kicker_en: string;
+  hero_kicker_tr: string;
+  hero_title_en: string;
+  hero_title_tr: string;
+  hero_subtitle_en: string;
+  hero_subtitle_tr: string;
+  hero_proof_en: string;
+  hero_proof_tr: string;
+  hero_image_url?: string;
+  hero_ctas: BilingualLink[];
+  intro_title_en: string;
+  intro_title_tr: string;
+  intro_text_en: string;
+  intro_text_tr: string;
+  pillars_title_en: string;
+  pillars_title_tr: string;
+  pillars: Array<{
+    code: string;
+    title_en: string;
+    title_tr: string;
+    text_en: string;
+    text_tr: string;
+    image_url?: string;
+  }>;
+  quicklinks_title_en: string;
+  quicklinks_title_tr: string;
+  quicklinks: Array<{
+    title_en: string;
+    title_tr: string;
+    sub_en: string;
+    sub_tr: string;
+    href: string;
+  }>;
+}
+
+export interface AboutSettings {
+  page_title_en: string;
+  page_title_tr: string;
+  value_prop_en: string;
+  value_prop_tr: string;
+  quicklinks: BilingualLink[];
+  narrative_p1_en: string;
+  narrative_p1_tr: string;
+  narrative_p2_en: string;
+  narrative_p2_tr: string;
+  metrics: Array<{
+    value: string;
+    label_en: string;
+    label_tr: string;
+  }>;
+  metrics_hint_en: string;
+  metrics_hint_tr: string;
+  scope_title_en: string;
+  scope_title_tr: string;
+  scope_cards: Array<{
+    title_en: string;
+    title_tr: string;
+    text_en: string;
+    text_tr: string;
+    tags: string[];
+    image_url?: string;
+  }>;
+  scope_footer_note_en: string;
+  scope_footer_note_tr: string;
+  founder_title_en: string;
+  founder_title_tr: string;
+  founder_text_en: string;
+  founder_text_tr: string;
+  institutional_title_en: string;
+  institutional_title_tr: string;
+  institutional_text_en: string;
+  institutional_text_tr: string;
+}
+
+export interface PageMetaBlock {
+  title_en: string;
+  title_tr: string;
+  intro_en: string;
+  intro_tr: string;
+  subintro_en?: string;
+  subintro_tr?: string;
+  box_title_en?: string;
+  box_title_tr?: string;
+  box_text_en?: string;
+  box_text_tr?: string;
+  box_meta_en?: string;
+  box_meta_tr?: string;
+  closing_title_en?: string;
+  closing_title_tr?: string;
+  closing_text_en?: string;
+  closing_text_tr?: string;
+}
+
+export type PagesMetaSettings = Record<
+  | "research_programs"
+  | "projects"
+  | "model_library"
+  | "publications"
+  | "people"
+  | "training_consulting"
+  | "highlights"
+  | "contact",
+  PageMetaBlock
+>;
+
+export interface ResearchProgram {
+  id: number;
+  slug: string;
+  title_en: string;
+  title_tr: string;
+  description_en: string;
+  description_tr: string;
+  tags: string[];
+  related_links: BilingualLink[];
+  cover_image: string;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface ProjectItem {
+  id: number;
+  category_slug: string;
+  category_en: string;
+  category_tr: string;
+  title_en: string;
+  title_tr: string;
+  summary_en: string;
+  summary_tr: string;
+  status: string;
+  links: BilingualLink[];
+  cover_image: string;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface ModelLibraryItem {
+  id: number;
+  section_slug: string;
+  section_en: string;
+  section_tr: string;
+  item_kind: "card" | "banner" | "wide";
+  title_en: string;
+  title_tr: string;
+  description_en: string;
+  description_tr: string;
+  outputs_en: string;
+  outputs_tr: string;
+  cover_image: string;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface PublicationBadge {
+  label_en: string;
+  label_tr: string;
+  value_en: string;
+  value_tr: string;
+  emphasis?: boolean;
+}
+
+export interface PublicationItem {
+  id: number;
+  anchor_id: string;
+  year: number;
+  pub_type: string;
+  category_en: string;
+  category_tr: string;
+  citation_en: string;
+  citation_tr: string;
+  badges: PublicationBadge[];
+  focus_tags: string[];
+  links: BilingualLink[];
+  note_en: string;
+  note_tr: string;
+  cover_image: string;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface PersonItem {
+  id: number;
+  group_slug: "lead" | "collaborators" | "graduate" | string;
+  name: string;
+  display_name_en: string;
+  display_name_tr: string;
+  role_en: string;
+  role_tr: string;
+  affiliation_en: string;
+  affiliation_tr: string;
+  bio_en: string;
+  bio_tr: string;
+  secondary_bio_en: string;
+  secondary_bio_tr: string;
+  keywords_en: string;
+  keywords_tr: string;
+  image_url: string;
+  links: BilingualLink[];
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface TrainingItem {
+  id: number;
+  section_slug: string;
+  section_en: string;
+  section_tr: string;
+  section_meta_en: string;
+  section_meta_tr: string;
+  title_en: string;
+  title_tr: string;
+  description_en: string;
+  description_tr: string;
+  bullets: Array<{ en: string; tr: string }>;
+  badges: Array<{ label: string; value: string; emphasis?: boolean }>;
+  tags: string[];
+  note_en: string;
+  note_tr: string;
+  cover_image: string;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface HighlightItem {
+  id: number;
+  section_slug: "recent" | "announcements" | "calls" | "events" | "media" | string;
+  category: "output" | "event" | "announcement" | "call" | "media" | string;
+  year: number;
+  date_iso: string;
+  date_display: string;
+  title_en: string;
+  title_tr: string;
+  summary_en: string;
+  summary_tr: string;
+  authors: string;
+  tags: string[];
+  links: BilingualLink[];
+  cover_image: string;
+  is_featured: boolean;
+  sort_order: number;
+  is_published: boolean;
+}
+
+export interface MediaAssetMeta {
+  id: number;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  organization: string;
+  topic: string;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
+export interface FullSiteData {
+  global: GlobalSettings;
+  home: HomeSettings;
+  about: AboutSettings;
+  pages_meta: PagesMetaSettings;
+  latest_highlight: HighlightItem | null;
+  last_updated: string;
+}

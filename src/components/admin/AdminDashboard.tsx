@@ -1,0 +1,295 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ExternalLink, LogOut, Moon, Sun } from "lucide-react";
+import { useLang } from "@/components/LanguageProvider";
+import { AdminLogin } from "./AdminLogin";
+import { CollectionManager } from "./CollectionManager";
+import { SiteSettingsEditor } from "./SiteSettingsEditor";
+import { InboxManager, MediaManager, SecurityManager } from "./MediaAndInbox";
+import type { FullSiteData } from "@/lib/types";
+
+type TabId =
+  | "overview"
+  | "global"
+  | "home"
+  | "about"
+  | "pages_meta"
+  | "programs"
+  | "projects"
+  | "models"
+  | "publications"
+  | "people"
+  | "training"
+  | "highlights"
+  | "media"
+  | "inbox"
+  | "security";
+
+interface Counts {
+  programs: number;
+  projects: number;
+  models: number;
+  publications: number;
+  people: number;
+  training: number;
+  highlights: number;
+  messagesNew: number;
+}
+
+export function AdminDashboard({
+  initialAuthenticated,
+  initialUsername,
+  initialSiteData,
+  initialCounts,
+}: {
+  initialAuthenticated: boolean;
+  initialUsername: string;
+  initialSiteData: FullSiteData;
+  initialCounts: Counts;
+}) {
+  const { lang, setLang, theme, toggleTheme, t } = useLang();
+  const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const [siteData, setSiteData] = useState<FullSiteData>(initialSiteData);
+  const [counts, setCounts] = useState<Counts>(initialCounts);
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+
+  if (!authenticated) {
+    return (
+      <AdminLogin
+        onSuccess={() => {
+          setAuthenticated(true);
+          window.location.reload();
+        }}
+      />
+    );
+  }
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setAuthenticated(false);
+  };
+
+  const tabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
+    { id: "overview", en: "Overview", tr: "Genel Bakış" },
+    { id: "global", en: "Global & Contact", tr: "Genel & İletişim" },
+    { id: "home", en: "Home Page", tr: "Ana Sayfa" },
+    { id: "about", en: "About Page", tr: "Hakkında Sayfası" },
+    { id: "pages_meta", en: "Page Intros & Notes", tr: "Sayfa Başlıkları" },
+    {
+      id: "programs",
+      en: "Research Programs",
+      tr: "Araştırma Programları",
+      badge: counts.programs,
+    },
+    {
+      id: "projects",
+      en: "Projects & Demos",
+      tr: "Projeler & Demolar",
+      badge: counts.projects,
+    },
+    {
+      id: "models",
+      en: "Model Library",
+      tr: "Model Kütüphanesi",
+      badge: counts.models,
+    },
+    {
+      id: "publications",
+      en: "Publications",
+      tr: "Yayınlar",
+      badge: counts.publications,
+    },
+    { id: "people", en: "People & Team", tr: "Ekip", badge: counts.people },
+    {
+      id: "training",
+      en: "Training & Consulting",
+      tr: "Eğitim & Danışmanlık",
+      badge: counts.training,
+    },
+    {
+      id: "highlights",
+      en: "Highlights",
+      tr: "Gündem",
+      badge: counts.highlights,
+    },
+    { id: "media", en: "Media Library", tr: "Medya Kütüphanesi" },
+    {
+      id: "inbox",
+      en: "Contact Inquiries",
+      tr: "Gelen Mesajlar",
+      badge: counts.messagesNew || undefined,
+    },
+    { id: "security", en: "Security", tr: "Güvenlik" },
+  ];
+
+  return (
+    <div>
+      <header className="site-header">
+        <div className="header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span className="brand-name">ORIGEMUS</span>
+            <span className="badge badge-accent">ADMIN CONSOLE</span>
+            <span className="muted mono" style={{ fontSize: "11.5px" }}>
+              @{initialUsername || "admin"}
+            </span>
+          </div>
+
+          <div className="header-controls">
+            <div className="seg-group" role="group" aria-label="Language">
+              <button
+                type="button"
+                className="seg-btn"
+                aria-pressed={lang === "en"}
+                onClick={() => setLang("en")}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className="seg-btn"
+                aria-pressed={lang === "tr"}
+                onClick={() => setLang("tr")}
+              >
+                TR
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+
+            <Link href="/" target="_blank" className="btn btn-sm">
+              <span>{t("View Site", "Siteyi Gör")}</span>
+              <ExternalLink size={13} />
+            </Link>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-danger"
+              onClick={handleLogout}
+            >
+              <LogOut size={13} />
+              <span>{t("Sign Out", "Çıkış")}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="container admin-layout">
+        <aside className="admin-sidebar" aria-label="Admin sections">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`admin-tab-btn ${
+                activeTab === tab.id ? "is-active" : ""
+              }`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <span>{t(tab.en, tab.tr)}</span>
+              {tab.badge !== undefined && (
+                <span className="badge">{tab.badge}</span>
+              )}
+            </button>
+          ))}
+        </aside>
+
+        <main className="admin-panel">
+          {activeTab === "overview" && (
+            <div>
+              <span className="sci-code">POSTGRESQL // CONTENT INVENTORY</span>
+              <h1 className="section-title mt-1">
+                {t(
+                  "Origemus Content Management",
+                  "Origemus İçerik Yönetimi"
+                )}
+              </h1>
+              <p className="body-text mt-1">
+                {t(
+                  "All site text, pages, collections, and uploaded media are stored in PostgreSQL and updated live without redeploying.",
+                  "Tüm site metinleri, sayfalar, koleksiyonlar ve yüklenen dosyalar PostgreSQL içinde saklanır ve yeniden deploy gerektirmeden anlık güncellenir."
+                )}
+              </p>
+
+              <div className="grid-4 mt-3">
+                <div className="metric-card">
+                  <div className="metric-val">{counts.programs}</div>
+                  <div className="metric-label">
+                    {t("Research Programs", "Araştırma Programı")}
+                  </div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-val">{counts.projects}</div>
+                  <div className="metric-label">
+                    {t("Projects & Demos", "Proje & Demo")}
+                  </div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-val">{counts.publications}</div>
+                  <div className="metric-label">
+                    {t("Publications", "Yayın")}
+                  </div>
+                </div>
+                <div className="metric-card">
+                  <div className="metric-val">{counts.highlights}</div>
+                  <div className="metric-label">
+                    {t("Highlights", "Gündem Kaydı")}
+                  </div>
+                </div>
+              </div>
+
+              <div className="callout-note mt-3">
+                <strong>{t("Quick tip:", "İpucu:")}</strong>{" "}
+                {t(
+                  "Adding or updating a Highlight in the 'recent' section automatically updates the homepage announcement strip and the footer 'Last updated' date.",
+                  "'Recent' bölümüne yeni bir Gündem kaydı eklediğinizde ana sayfadaki duyuru şeridi ve alt bilgideki 'Son güncelleme' tarihi otomatik olarak güncellenir."
+                )}
+              </div>
+            </div>
+          )}
+
+          {(activeTab === "global" ||
+            activeTab === "home" ||
+            activeTab === "about" ||
+            activeTab === "pages_meta") && (
+            <SiteSettingsEditor
+              key={activeTab}
+              section={activeTab}
+              siteData={siteData}
+              onSaved={(next) => setSiteData(next)}
+            />
+          )}
+
+          {(activeTab === "programs" ||
+            activeTab === "projects" ||
+            activeTab === "models" ||
+            activeTab === "publications" ||
+            activeTab === "people" ||
+            activeTab === "training" ||
+            activeTab === "highlights") && (
+            <CollectionManager key={activeTab} collection={activeTab} />
+          )}
+
+          {activeTab === "media" && <MediaManager />}
+
+          {activeTab === "inbox" && (
+            <InboxManager
+              onCountChange={(n) =>
+                setCounts((prev) => ({ ...prev, messagesNew: n }))
+              }
+            />
+          )}
+
+          {activeTab === "security" && <SecurityManager />}
+        </main>
+      </div>
+    </div>
+  );
+}

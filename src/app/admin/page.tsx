@@ -1,0 +1,108 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { getAdminSession } from "@/lib/auth";
+import {
+  getContactMessages,
+  getHighlights,
+  getModelLibraryItems,
+  getPeople,
+  getProjects,
+  getPublicSiteData,
+  getPublications,
+  getResearchPrograms,
+  getTrainingItems,
+} from "@/db/queries";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { LoadingSkeleton } from "@/components/LoadingSkeleton";
+import {
+  SEED_ABOUT,
+  SEED_GLOBAL,
+  SEED_HOME,
+  SEED_PAGES_META,
+} from "@/db/seed-data";
+
+export const metadata: Metadata = {
+  title: "Admin Console",
+  robots: { index: false, follow: false },
+};
+
+async function AdminLoader() {
+  await connection();
+  const session = await getAdminSession();
+
+  if (!session) {
+    return (
+      <AdminDashboard
+        initialAuthenticated={false}
+        initialUsername=""
+        initialSiteData={{
+          global: SEED_GLOBAL,
+          home: SEED_HOME,
+          about: SEED_ABOUT,
+          pages_meta: SEED_PAGES_META,
+          latest_highlight: null,
+          last_updated: "",
+        }}
+        initialCounts={{
+          programs: 0,
+          projects: 0,
+          models: 0,
+          publications: 0,
+          people: 0,
+          training: 0,
+          highlights: 0,
+          messagesNew: 0,
+        }}
+      />
+    );
+  }
+
+  const [
+    siteData,
+    programs,
+    projects,
+    models,
+    publications,
+    people,
+    training,
+    highlights,
+    messages,
+  ] = await Promise.all([
+    getPublicSiteData(),
+    getResearchPrograms(true),
+    getProjects(true),
+    getModelLibraryItems(true),
+    getPublications(true),
+    getPeople(true),
+    getTrainingItems(true),
+    getHighlights(true),
+    getContactMessages(),
+  ]);
+
+  return (
+    <AdminDashboard
+      initialAuthenticated={true}
+      initialUsername={session.username}
+      initialSiteData={siteData}
+      initialCounts={{
+        programs: programs.length,
+        projects: projects.length,
+        models: models.length,
+        publications: publications.length,
+        people: people.length,
+        training: training.length,
+        highlights: highlights.length,
+        messagesNew: messages.filter((m) => m.status === "new").length,
+      }}
+    />
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<LoadingSkeleton title="Admin Console" />}>
+      <AdminLoader />
+    </Suspense>
+  );
+}

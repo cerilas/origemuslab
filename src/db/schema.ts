@@ -1,0 +1,184 @@
+import { execRaw } from "./client";
+
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS research_programs (
+  id SERIAL PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  description_en TEXT NOT NULL,
+  description_tr TEXT NOT NULL,
+  tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  related_links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id SERIAL PRIMARY KEY,
+  category_slug TEXT NOT NULL,
+  category_en TEXT NOT NULL,
+  category_tr TEXT NOT NULL,
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  summary_en TEXT NOT NULL,
+  summary_tr TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'In progress',
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS model_library_items (
+  id SERIAL PRIMARY KEY,
+  section_slug TEXT NOT NULL,
+  section_en TEXT NOT NULL,
+  section_tr TEXT NOT NULL,
+  item_kind TEXT NOT NULL DEFAULT 'card',
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  description_en TEXT NOT NULL,
+  description_tr TEXT NOT NULL,
+  outputs_en TEXT NOT NULL DEFAULT '',
+  outputs_tr TEXT NOT NULL DEFAULT '',
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS publications (
+  id SERIAL PRIMARY KEY,
+  anchor_id TEXT NOT NULL DEFAULT '',
+  year INT NOT NULL,
+  pub_type TEXT NOT NULL,
+  category_en TEXT NOT NULL,
+  category_tr TEXT NOT NULL,
+  citation_en TEXT NOT NULL,
+  citation_tr TEXT NOT NULL,
+  badges JSONB NOT NULL DEFAULT '[]'::jsonb,
+  focus_tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  note_en TEXT NOT NULL DEFAULT '',
+  note_tr TEXT NOT NULL DEFAULT '',
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS people (
+  id SERIAL PRIMARY KEY,
+  group_slug TEXT NOT NULL,
+  name TEXT NOT NULL,
+  display_name_en TEXT NOT NULL,
+  display_name_tr TEXT NOT NULL,
+  role_en TEXT NOT NULL,
+  role_tr TEXT NOT NULL,
+  affiliation_en TEXT NOT NULL,
+  affiliation_tr TEXT NOT NULL,
+  bio_en TEXT NOT NULL,
+  bio_tr TEXT NOT NULL,
+  secondary_bio_en TEXT NOT NULL DEFAULT '',
+  secondary_bio_tr TEXT NOT NULL DEFAULT '',
+  keywords_en TEXT NOT NULL DEFAULT '',
+  keywords_tr TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS training_items (
+  id SERIAL PRIMARY KEY,
+  section_slug TEXT NOT NULL,
+  section_en TEXT NOT NULL,
+  section_tr TEXT NOT NULL,
+  section_meta_en TEXT NOT NULL DEFAULT '',
+  section_meta_tr TEXT NOT NULL DEFAULT '',
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  description_en TEXT NOT NULL DEFAULT '',
+  description_tr TEXT NOT NULL DEFAULT '',
+  bullets JSONB NOT NULL DEFAULT '[]'::jsonb,
+  badges JSONB NOT NULL DEFAULT '[]'::jsonb,
+  tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  note_en TEXT NOT NULL DEFAULT '',
+  note_tr TEXT NOT NULL DEFAULT '',
+  cover_image TEXT NOT NULL DEFAULT '',
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS highlights (
+  id SERIAL PRIMARY KEY,
+  section_slug TEXT NOT NULL,
+  category TEXT NOT NULL,
+  year INT NOT NULL,
+  date_iso TEXT NOT NULL DEFAULT '',
+  date_display TEXT NOT NULL DEFAULT '',
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  summary_en TEXT NOT NULL,
+  summary_tr TEXT NOT NULL,
+  authors TEXT NOT NULL DEFAULT '',
+  tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  cover_image TEXT NOT NULL DEFAULT '',
+  is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS media_assets (
+  id SERIAL PRIMARY KEY,
+  filename TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INT NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '',
+  topic TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id SERIAL PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE research_programs ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE model_library_items ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE publications ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE training_items ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+ALTER TABLE highlights ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+`;
+
+export async function runSchema(): Promise<void> {
+  await execRaw(SCHEMA_SQL);
+}

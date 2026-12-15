@@ -1,0 +1,445 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Check, Copy, Trash2, Upload } from "lucide-react";
+import { useLang } from "@/components/LanguageProvider";
+import type { ContactMessage } from "@/lib/types";
+
+interface UploadedAsset {
+  filename: string;
+  url: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export function MediaManager() {
+  const { t } = useLang();
+  const [items, setItems] = useState<UploadedAsset[]>([]);
+  const [uploadDir, setUploadDir] = useState<string>("/uploads");
+  const [uploading, setUploading] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+
+  const refreshMedia = async () => {
+    const res = await fetch("/api/media");
+    if (res.ok) {
+      const data = (await res.json()) as {
+        items: UploadedAsset[];
+        uploadDir?: string;
+      };
+      setItems(data.items);
+      if (data.uploadDir) setUploadDir(data.uploadDir);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/media")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items: UploadedAsset[]; uploadDir?: string } | null) => {
+        if (active && data) {
+          setItems(data.items);
+          if (data.uploadDir) setUploadDir(data.uploadDir);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setMsg("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const data = (await res.json()) as { error?: string; url?: string };
+      if (!res.ok) {
+        setMsg(data.error || "Upload failed");
+      } else {
+        setMsg(
+          t(
+            `Uploaded to ${data.url}`,
+            `Dosya kalıcı alana yüklendi: ${data.url}`
+          )
+        );
+        await refreshMedia();
+      }
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleDelete = async (filename: string) => {
+    const res = await fetch(`/uploads/${encodeURIComponent(filename)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) await refreshMedia();
+  };
+
+  const copyUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(url);
+      setTimeout(() => setCopiedUrl(null), 1500);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div>
+      <div className="section-header">
+        <div>
+          <h2 className="section-title">
+            {t("Media Library (/uploads Volume)", "Medya Kütüphanesi (/uploads Kalıcı Alan)")}
+          </h2>
+          <p className="muted" style={{ fontSize: "13px" }}>
+            {t(
+              `Active persistent directory: ${uploadDir}. On Railway, mount a Volume at /uploads.`,
+              `Aktif kalıcı dizin: ${uploadDir}. Railway üzerinde /uploads yoluna Volume bağlayın.`
+            )}
+          </p>
+        </div>
+        <label className="btn btn-primary btn-sm" style={{ cursor: "pointer" }}>
+          <Upload size={14} />
+          <span>{uploading ? t("Uploading...", "Yükleniyor...") : t("Upload File", "Dosya Yükle")}</span>
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            onChange={handleUpload}
+            className="visually-hidden"
+            disabled={uploading}
+          />
+        </label>
+      </div>
+
+      {msg && <div className="callout-note mt-2">{msg}</div>}
+
+      <div style={{ overflowX: "auto", marginTop: "16px" }}>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>{t("Preview", "Önizleme")}</th>
+              <th>{t("Filename", "Dosya Adı")}</th>
+              <th>MIME</th>
+              <th>{t("Size", "Boyut")}</th>
+              <th>URL</th>
+              <th>{t("Actions", "İşlemler")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="muted">
+                  {t(
+                    "No uploaded media yet. Built-in assets in /public remain available.",
+                    "Henüz yüklenmiş medya yok. /public altındaki varsayılan görseller aktiftir."
+                  )}
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <tr key={item.filename}>
+                  <td>
+                    {item.mime_type.startsWith("image/") ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.url}
+                        alt={item.filename}
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          objectFit: "cover",
+                          borderRadius: "6px",
+                        }}
+                      />
+                    ) : (
+                      <span className="badge">PDF</span>
+                    )}
+                  </td>
+                  <td>{item.filename}</td>
+                  <td className="mono">{item.mime_type}</td>
+                  <td className="mono">
+                    {Math.round(item.size_bytes / 1024)} KB
+                  </td>
+                  <td className="mono">{item.url}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => copyUrl(item.url)}
+                      >
+                        {copiedUrl === item.url ? (
+                          <Check size={13} />
+                        ) : (
+                          <Copy size={13} />
+                        )}
+                        <span>
+                          {copiedUrl === item.url
+                            ? t("Copied", "Kopyalandı")
+                            : t("Copy URL", "URL Kopyala")}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger"
+                        onClick={() => handleDelete(item.filename)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function InboxManager({
+  onCountChange,
+}: {
+  onCountChange?: (n: number) => void;
+}) {
+  const { t } = useLang();
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+
+  const refreshMessages = async () => {
+    const res = await fetch("/api/contact");
+    if (res.ok) {
+      const data = (await res.json()) as { items: ContactMessage[] };
+      setMessages(data.items);
+      onCountChange?.(data.items.filter((m) => m.status === "new").length);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/contact")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items: ContactMessage[] } | null) => {
+        if (active && data) {
+          setMessages(data.items);
+          onCountChange?.(data.items.filter((m) => m.status === "new").length);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const updateStatus = async (id: number, status: string) => {
+    await fetch("/api/contact", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    await refreshMessages();
+  };
+
+  const remove = async (id: number) => {
+    await fetch(`/api/contact?id=${id}`, { method: "DELETE" });
+    await refreshMessages();
+  };
+
+  return (
+    <div>
+      <div className="section-header">
+        <h2 className="section-title">
+          {t("Contact Inquiries", "İletişim Talepleri")}
+        </h2>
+        <span className="section-meta">{messages.length} TOTAL</span>
+      </div>
+
+      {messages.length === 0 ? (
+        <div className="callout-note">
+          {t("No contact messages yet.", "Henüz gelen iletişim mesajı yok.")}
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: "12px" }}>
+          {messages.map((m) => (
+            <article key={m.id} className="sci-card">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div>
+                  <strong>{m.name}</strong> ·{" "}
+                  <a href={`mailto:${m.email}`}>{m.email}</a>
+                  {m.organization && (
+                    <span className="muted"> ({m.organization})</span>
+                  )}
+                </div>
+                <div className="meta-row">
+                  <span
+                    className={`badge ${
+                      m.status === "new" ? "badge-accent" : ""
+                    }`}
+                  >
+                    {m.status}
+                  </span>
+                  {m.topic && <span className="badge">{m.topic}</span>}
+                </div>
+              </div>
+              <p style={{ whiteSpace: "pre-wrap" }}>{m.message}</p>
+              <div className="meta-row">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() =>
+                    updateStatus(m.id, m.status === "new" ? "read" : "new")
+                  }
+                >
+                  {m.status === "new"
+                    ? t("Mark Read", "Okundu İşaretle")
+                    : t("Mark New", "Yeni İşaretle")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => updateStatus(m.id, "archived")}
+                >
+                  {t("Archive", "Arşivle")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-danger"
+                  onClick={() => remove(m.id)}
+                >
+                  <Trash2 size={13} />
+                  <span>{t("Delete", "Sil")}</span>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function SecurityManager() {
+  const { t } = useLang();
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(
+    null
+  );
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setStatus({ ok: false, text: data.error || "Update failed" });
+      } else {
+        setStatus({
+          ok: true,
+          text: t("Admin password updated.", "Yönetici şifresi güncellendi."),
+        });
+        setCurrentPassword("");
+        setNewPassword("");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div>
+      <h2 className="section-title">
+        {t("Admin Account Security", "Yönetici Hesap Güvenliği")}
+      </h2>
+      <p className="muted mt-1" style={{ fontSize: "13.5px" }}>
+        {t(
+          "Update your admin sign-in password stored in PostgreSQL.",
+          "PostgreSQL içinde saklanan yönetici giriş şifrenizi güncelleyin."
+        )}
+      </p>
+
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          display: "grid",
+          gap: "12px",
+          maxWidth: "420px",
+          marginTop: "18px",
+        }}
+      >
+        <div className="field-group">
+          <label htmlFor="sec-cur" className="field-label">
+            {t("Current Password", "Mevcut Şifre")}
+          </label>
+          <input
+            id="sec-cur"
+            type="password"
+            className="input"
+            required
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+        </div>
+        <div className="field-group">
+          <label htmlFor="sec-new" className="field-label">
+            {t("New Password (min 8 chars)", "Yeni Şifre (en az 8 karakter)")}
+          </label>
+          <input
+            id="sec-new"
+            type="password"
+            className="input"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+        </div>
+        {status && (
+          <div
+            role="status"
+            className="callout-note"
+            style={{
+              borderColor: status.ok ? "var(--success)" : "var(--danger)",
+              color: status.ok ? "var(--success)" : "var(--danger)",
+            }}
+          >
+            {status.text}
+          </div>
+        )}
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving
+              ? t("Saving...", "Kaydediliyor...")
+              : t("Update Password", "Şifreyi Güncelle")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
