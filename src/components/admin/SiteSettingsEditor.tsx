@@ -328,8 +328,8 @@ export function SiteSettingsEditor({
                       `API Hazır · Sender #${mailEnvStatus.senderId}`
                     )
                   : t(
-                      "Env Missing (CERILAS_MAIL_BASE_URL / Auth)",
-                      "Env Eksik (CERILAS_MAIL_BASE_URL / Auth)"
+                      "Env Missing (CERILAS_MAIL_BASE_URL / EMAIL / PASSWORD)",
+                      "Env Eksik (CERILAS_MAIL_BASE_URL / EMAIL / PASSWORD)"
                     )}
               </span>
             )}
