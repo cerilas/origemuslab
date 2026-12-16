@@ -113,14 +113,19 @@ export function MediaManager() {
 
       {msg && <div className="callout-note mt-2">{msg}</div>}
 
-      <div style={{ overflowX: "auto", marginTop: "16px" }}>
+      <div
+        className="admin-table-wrap mt-3"
+        tabIndex={0}
+        role="region"
+        aria-label={t("Media Library", "Medya Kütüphanesi")}
+      >
         <table className="admin-table">
           <thead>
             <tr>
               <th>{t("Preview", "Önizleme")}</th>
               <th>{t("Filename", "Dosya Adı")}</th>
-              <th>{t("Type", "Tür")}</th>
-              <th>{t("Size", "Boyut")}</th>
+              <th className="admin-col-desktop">{t("Type", "Tür")}</th>
+              <th className="admin-col-desktop">{t("Size", "Boyut")}</th>
               <th>URL</th>
               <th>{t("Actions", "İşlemler")}</th>
             </tr>
@@ -155,25 +160,26 @@ export function MediaManager() {
                       <span className="badge">PDF</span>
                     )}
                   </td>
-                  <td>{item.filename}</td>
-                  <td className="mono">{item.mime_type}</td>
-                  <td className="mono">
+                  <td className="admin-cell-wrap">{item.filename}</td>
+                  <td className="mono admin-col-desktop">{item.mime_type}</td>
+                  <td className="mono admin-col-desktop">
                     {Math.round(item.size_bytes / 1024)} KB
                   </td>
-                  <td className="mono">{item.url}</td>
+                  <td className="mono admin-cell-wrap">{item.url}</td>
                   <td>
                     <div style={{ display: "flex", gap: "6px" }}>
                       <button
                         type="button"
                         className="btn btn-sm"
                         onClick={() => copyUrl(item.url)}
+                        aria-label={t("Copy URL", "URL Kopyala")}
                       >
                         {copiedUrl === item.url ? (
-                          <Check size={13} />
+                          <Check size={13} aria-hidden="true" />
                         ) : (
-                          <Copy size={13} />
+                          <Copy size={13} aria-hidden="true" />
                         )}
-                        <span>
+                        <span className="admin-btn-label">
                           {copiedUrl === item.url
                             ? t("Copied", "Kopyalandı")
                             : t("Copy URL", "URL Kopyala")}
@@ -183,8 +189,9 @@ export function MediaManager() {
                         type="button"
                         className="btn btn-sm btn-danger"
                         onClick={() => handleDelete(item.filename)}
+                        aria-label={t("Delete file", "Dosyayı sil")}
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={13} aria-hidden="true" />
                       </button>
                     </div>
                   </td>
@@ -364,7 +371,7 @@ export function InboxManager({
                   flexWrap: "wrap",
                 }}
               >
-                <div>
+                <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                   <strong>{m.name}</strong> ·{" "}
                   <a href={`mailto:${m.email}`}>{m.email}</a>
                   {m.organization && (
@@ -385,7 +392,7 @@ export function InboxManager({
                   {m.topic && <span className="badge">{m.topic}</span>}
                 </div>
               </div>
-              <p style={{ whiteSpace: "pre-wrap" }}>{m.message}</p>
+              <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{m.message}</p>
               <div className="meta-row">
                 <a
                   href={`mailto:${m.email}?subject=${encodeURIComponent(

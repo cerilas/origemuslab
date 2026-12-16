@@ -244,7 +244,7 @@ export function SiteSettingsEditor({
           </div>
           <div className="field-group">
             <label className="field-label">Logo URL / Upload</label>
-            <div style={{ display: "flex", gap: "8px" }}>
+            <div className="admin-inline-row">
               <input
                 className="input"
                 value={globalVal.logo_url}
@@ -632,7 +632,7 @@ export function SiteSettingsEditor({
               />
               <div className="field-group">
                 <label className="field-label">Pillar Visual Image URL</label>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div className="admin-inline-row">
                   <input
                     className="input"
                     value={p.image_url || ""}
@@ -922,7 +922,7 @@ export function SiteSettingsEditor({
               />
               <div className="field-group">
                 <label className="field-label">Scope Cover Image URL / Upload</label>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div className="admin-inline-row">
                   <input
                     className="input"
                     placeholder="/uploads/... or /img/visuals/..."

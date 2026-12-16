@@ -570,15 +570,20 @@ export function CollectionManager({
         </div>
       </div>
 
-      <div style={{ overflowX: "auto", marginTop: "14px" }}>
+      <div
+        className="admin-table-wrap mt-2"
+        tabIndex={0}
+        role="region"
+        aria-label={t(schema.titleEn, schema.titleTr)}
+      >
         <table className="admin-table">
           <thead>
             <tr>
-              <th>#</th>
+              <th className="admin-col-desktop">#</th>
               <th>{t("Cover", "Görsel")}</th>
               <th>{t("Title / Content", "Başlık / İçerik")}</th>
               {schema.subKey && <th>{t("Group / Meta", "Grup / Meta")}</th>}
-              <th>{t("Order", "Sıra")}</th>
+              <th className="admin-col-desktop">{t("Order", "Sıra")}</th>
               <th>{t("Status", "Durum")}</th>
               <th>{t("Actions", "İşlemler")}</th>
             </tr>
@@ -588,7 +593,7 @@ export function CollectionManager({
               const thumb = String(item.cover_image || item.image_url || "");
               return (
               <tr key={String(item.id)}>
-                <td className="mono">{String(item.id)}</td>
+                <td className="mono admin-col-desktop">{String(item.id)}</td>
                 <td>
                   {thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -607,7 +612,7 @@ export function CollectionManager({
                     <span className="muted mono" style={{ fontSize: "11px" }}>—</span>
                   )}
                 </td>
-                <td style={{ maxWidth: "400px" }}>
+                <td className="admin-cell-wrap">
                   {String(item[schema.summaryKey] || "—").slice(0, 140)}
                 </td>
                 {schema.subKey && (
@@ -615,7 +620,9 @@ export function CollectionManager({
                     {String(item[schema.subKey] || "—")}
                   </td>
                 )}
-                <td className="mono">{String(item.sort_order ?? 0)}</td>
+                <td className="mono admin-col-desktop">
+                  {String(item.sort_order ?? 0)}
+                </td>
                 <td>
                   <span
                     className={`badge ${
@@ -633,9 +640,12 @@ export function CollectionManager({
                       type="button"
                       className="btn btn-sm"
                       onClick={() => openEditor(item)}
+                      aria-label={t("Edit item", "Kaydı düzenle")}
                     >
-                      <Pencil size={13} />
-                      <span>{t("Edit", "Düzenle")}</span>
+                      <Pencil size={13} aria-hidden="true" />
+                      <span className="admin-btn-label">
+                        {t("Edit", "Düzenle")}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -643,7 +653,7 @@ export function CollectionManager({
                       onClick={() => confirmDelete(item)}
                       aria-label={t("Delete item", "Kaydı sil")}
                     >
-                      <Trash2 size={13} />
+                      <Trash2 size={13} aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -803,7 +813,7 @@ export function CollectionManager({
                           }}
                         />
                       )}
-                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      <div className="admin-inline-row">
                         <input
                           type="text"
                           className="input"
@@ -865,12 +875,7 @@ export function CollectionManager({
                       {links.map((lnk, li) => (
                         <div
                           key={li}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 1fr 1.5fr auto auto",
-                            gap: "6px",
-                            alignItems: "center",
-                          }}
+                          className="admin-repeater-row admin-repeater-links"
                         >
                           <input
                             className="input"
@@ -902,33 +907,43 @@ export function CollectionManager({
                               updateField(field.key, next);
                             }}
                           />
-                          <label style={{ fontSize: "12px", display: "flex", gap: "4px" }}>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(lnk.external)}
-                              onChange={(e) => {
-                                const next = [...links];
-                                next[li] = {
-                                  ...lnk,
-                                  external: e.target.checked,
-                                };
-                                updateField(field.key, next);
+                          <div className="admin-repeater-actions">
+                            <label
+                              style={{
+                                fontSize: "12px",
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
                               }}
-                            />
-                            Ext
-                          </label>
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={() =>
-                              updateField(
-                                field.key,
-                                links.filter((_, idx) => idx !== li)
-                              )
-                            }
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                            >
+                              <input
+                                type="checkbox"
+                                checked={Boolean(lnk.external)}
+                                onChange={(e) => {
+                                  const next = [...links];
+                                  next[li] = {
+                                    ...lnk,
+                                    external: e.target.checked,
+                                  };
+                                  updateField(field.key, next);
+                                }}
+                              />
+                              Ext
+                            </label>
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label={t("Remove", "Kaldır")}
+                              onClick={() =>
+                                updateField(
+                                  field.key,
+                                  links.filter((_, idx) => idx !== li)
+                                )
+                              }
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -971,12 +986,7 @@ export function CollectionManager({
                       {badges.map((b, bi) => (
                         <div
                           key={bi}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 1fr 1fr 1fr auto",
-                            gap: "6px",
-                            alignItems: "center",
-                          }}
+                          className="admin-repeater-row admin-repeater-badges"
                         >
                           <input
                             className="input"
@@ -1021,6 +1031,7 @@ export function CollectionManager({
                           <button
                             type="button"
                             className="icon-btn"
+                            aria-label={t("Remove", "Kaldır")}
                             onClick={() =>
                               updateField(
                                 field.key,
@@ -1028,7 +1039,7 @@ export function CollectionManager({
                               )
                             }
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={13} aria-hidden="true" />
                           </button>
                         </div>
                       ))}
@@ -1064,12 +1075,7 @@ export function CollectionManager({
                       {badges.map((b, bi) => (
                         <div
                           key={bi}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 1fr auto",
-                            gap: "6px",
-                            alignItems: "center",
-                          }}
+                          className="admin-repeater-row admin-repeater-pair"
                         >
                           <input
                             className="input"
@@ -1094,6 +1100,7 @@ export function CollectionManager({
                           <button
                             type="button"
                             className="icon-btn"
+                            aria-label={t("Remove", "Kaldır")}
                             onClick={() =>
                               updateField(
                                 field.key,
@@ -1101,7 +1108,7 @@ export function CollectionManager({
                               )
                             }
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={13} aria-hidden="true" />
                           </button>
                         </div>
                       ))}
@@ -1133,12 +1140,7 @@ export function CollectionManager({
                       {bullets.map((b, bi) => (
                         <div
                           key={bi}
-                          style={{
-                            display: "grid",
-                            gridTemplateColumns: "1fr 1fr auto",
-                            gap: "6px",
-                            alignItems: "center",
-                          }}
+                          className="admin-repeater-row admin-repeater-pair"
                         >
                           <input
                             className="input"
@@ -1163,6 +1165,7 @@ export function CollectionManager({
                           <button
                             type="button"
                             className="icon-btn"
+                            aria-label={t("Remove", "Kaldır")}
                             onClick={() =>
                               updateField(
                                 field.key,
@@ -1170,7 +1173,7 @@ export function CollectionManager({
                               )
                             }
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={13} aria-hidden="true" />
                           </button>
                         </div>
                       ))}

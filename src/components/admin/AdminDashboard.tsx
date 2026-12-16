@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, LogOut, Moon, Sun } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  X,
+} from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
@@ -56,6 +65,18 @@ export function AdminDashboard({
   const [siteData, setSiteData] = useState<FullSiteData>(initialSiteData);
   const [counts, setCounts] = useState<Counts>(initialCounts);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
 
   if (!authenticated) {
     return (
@@ -127,20 +148,43 @@ export function AdminDashboard({
     { id: "security", en: "Security", tr: "Güvenlik" },
   ];
 
+  const activeTabObj = tabs.find((item) => item.id === activeTab) || tabs[0];
+
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    setMobileNavOpen(false);
+  };
+
   return (
     <div>
       <header className="site-header">
         <div className="header-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div className="admin-header-brand">
+            <button
+              type="button"
+              className="icon-btn admin-nav-toggle"
+              aria-expanded={mobileNavOpen}
+              aria-controls="admin-mobile-drawer"
+              aria-label={t("Toggle admin menu", "Yönetim menüsünü aç/kapat")}
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+            >
+              {mobileNavOpen ? <X size={17} /> : <Menu size={17} />}
+            </button>
             <span className="brand-name">ORIGEMUS</span>
-            <span className="badge badge-accent">ADMIN CONSOLE</span>
-            <span className="muted mono" style={{ fontSize: "11.5px" }}>
+            <span className="badge badge-accent admin-console-badge">
+              ADMIN CONSOLE
+            </span>
+            <span className="muted mono admin-header-user">
               @{initialUsername || "admin"}
             </span>
           </div>
 
           <div className="header-controls">
-            <div className="seg-group" role="group" aria-label="Language">
+            <div
+              className="seg-group header-desktop-ctrl"
+              role="group"
+              aria-label="Language"
+            >
               <button
                 type="button"
                 className="seg-btn"
@@ -161,31 +205,133 @@ export function AdminDashboard({
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn header-desktop-ctrl"
               onClick={toggleTheme}
               aria-label="Toggle theme"
             >
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
-            <Link href="/" target="_blank" className="btn btn-sm">
-              <span>{t("View Site", "Siteyi Gör")}</span>
-              <ExternalLink size={13} />
+            <Link
+              href="/"
+              target="_blank"
+              className="btn btn-sm"
+              aria-label={t("View Site", "Siteyi Gör")}
+            >
+              <span className="admin-btn-label">
+                {t("View Site", "Siteyi Gör")}
+              </span>
+              <ExternalLink size={13} aria-hidden="true" />
             </Link>
 
             <button
               type="button"
               className="btn btn-sm btn-danger"
               onClick={handleLogout}
+              aria-label={t("Sign Out", "Çıkış")}
             >
-              <LogOut size={13} />
-              <span>{t("Sign Out", "Çıkış")}</span>
+              <LogOut size={13} aria-hidden="true" />
+              <span className="admin-btn-label">
+                {t("Sign Out", "Çıkış")}
+              </span>
             </button>
           </div>
         </div>
       </header>
 
       <div className="container admin-layout">
+        <div className="admin-mobile-nav-wrap">
+          <div className="admin-mobile-bar">
+            <div className="admin-mobile-current">
+              <span className="admin-mobile-kicker">
+                {t("SECTION", "BÖLÜM")}
+              </span>
+              <div className="admin-mobile-title-row">
+                <strong className="admin-mobile-title">
+                  {t(activeTabObj.en, activeTabObj.tr)}
+                </strong>
+                {activeTabObj.badge !== undefined && (
+                  <span className="badge badge-accent">{activeTabObj.badge}</span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-expanded={mobileNavOpen}
+              aria-controls="admin-mobile-drawer"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+            >
+              <span>{t("Sections", "Bölümler")}</span>
+              {mobileNavOpen ? (
+                <ChevronUp size={14} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={14} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {mobileNavOpen && (
+            <nav
+              id="admin-mobile-drawer"
+              className="admin-mobile-drawer"
+              aria-label={t("Admin sections", "Yönetim bölümleri")}
+            >
+              <div className="admin-mobile-drawer-grid">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`admin-tab-btn ${
+                      activeTab === tab.id ? "is-active" : ""
+                    }`}
+                    onClick={() => selectTab(tab.id)}
+                  >
+                    <span>{t(tab.en, tab.tr)}</span>
+                    {tab.badge !== undefined && (
+                      <span className="badge">{tab.badge}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div className="admin-mobile-drawer-foot">
+                <span className="muted mono" style={{ fontSize: "11.5px" }}>
+                  @{initialUsername || "admin"}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <div className="seg-group" role="group" aria-label="Language">
+                    <button
+                      type="button"
+                      className="seg-btn"
+                      aria-pressed={lang === "en"}
+                      onClick={() => setLang("en")}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      className="seg-btn"
+                      aria-pressed={lang === "tr"}
+                      onClick={() => setLang("tr")}
+                    >
+                      TR
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={toggleTheme}
+                    aria-label="Toggle theme"
+                  >
+                    {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+                  </button>
+                </div>
+              </div>
+            </nav>
+          )}
+        </div>
+
         <aside className="admin-sidebar" aria-label="Admin sections">
           {tabs.map((tab) => (
             <button
@@ -194,7 +340,7 @@ export function AdminDashboard({
               className={`admin-tab-btn ${
                 activeTab === tab.id ? "is-active" : ""
               }`}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
             >
               <span>{t(tab.en, tab.tr)}</span>
               {tab.badge !== undefined && (

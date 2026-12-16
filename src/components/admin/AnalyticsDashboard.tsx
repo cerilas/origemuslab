@@ -277,7 +277,7 @@ export function AnalyticsDashboard() {
           </p>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+        <div className="analytics-controls">
           <div className="seg-group" role="group" aria-label={t("Date range", "Zaman aralığı")}>
             {ranges.map((r) => (
               <button
@@ -901,7 +901,12 @@ export function AnalyticsDashboard() {
             )}
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div
+            className="admin-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label={t("Recent Visitor Sessions", "Son Ziyaret Oturumları")}
+          >
             <table className="admin-table">
               <thead>
                 <tr>
