@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Roboto } from "next/font/google";
+import { Roboto } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
@@ -7,13 +7,6 @@ const roboto = Roboto({
   subsets: ["latin", "latin-ext"],
   weight: ["100", "300", "400", "500", "700", "900"],
   variable: "--font-roboto",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -32,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="light"
       data-scroll-behavior="smooth"
-      className={`${roboto.variable} ${jetbrainsMono.variable}`}
+      className={roboto.variable}
       suppressHydrationWarning
     >
       <body>
