@@ -503,7 +503,9 @@ export function AnalyticsDashboard() {
                         opacity="0.35"
                       />
                     )}
-                    {(idx % labelStep === 0 || idx === timeline.length - 1) && (
+                    {((idx % labelStep === 0 &&
+                      timeline.length - 1 - idx >= Math.ceil(labelStep / 2)) ||
+                      idx === timeline.length - 1) && (
                       <text
                         x={40 + idx * step + step / 2}
                         y="184"

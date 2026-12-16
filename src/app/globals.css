@@ -305,15 +305,8 @@
     max-inline-size: 100%;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden;
     background: var(--bg-surface);
-  }
-
-  .seg-group::-webkit-scrollbar {
-    display: none;
   }
 
   .seg-btn {
@@ -1280,6 +1273,10 @@
   }
 
   /* Admin Workspace */
+  .admin-site-header {
+    z-index: 45;
+  }
+
   .admin-header-brand {
     display: flex;
     align-items: center;
@@ -1291,11 +1288,6 @@
     .admin-header-brand {
       gap: 12px;
     }
-  }
-
-  .admin-nav-toggle {
-    display: inline-flex;
-    flex-shrink: 0;
   }
 
   .admin-header-user {
@@ -1327,49 +1319,26 @@
     }
   }
 
-  .admin-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 14px 44px;
+  .admin-mobile-subbar {
+    display: block;
+    border-block-start: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
   }
 
-  .admin-layout > * {
-    min-inline-size: 0;
-  }
-
-  @media (min-width: 960px) {
-    .admin-nav-toggle,
-    .admin-mobile-nav-wrap {
-      display: none;
-    }
-
-    .admin-layout {
-      grid-template-columns: 240px minmax(0, 1fr);
-      align-items: start;
-      gap: 20px;
-      padding-block: 28px 60px;
-    }
-  }
-
-  .admin-mobile-nav-wrap {
-    display: grid;
-    gap: 8px;
-    position: sticky;
-    inset-block-start: 60px;
-    z-index: 30;
-  }
-
-  .admin-mobile-bar {
+  .admin-mobile-subbar-inner {
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    box-shadow: 0 8px 24px rgba(10, 26, 47, 0.08);
+  }
+
+  @media (min-width: 640px) {
+    .admin-mobile-subbar-inner {
+      padding: 8px 24px;
+    }
   }
 
   .admin-mobile-current {
@@ -1380,7 +1349,7 @@
 
   .admin-mobile-kicker {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 9.5px;
     letter-spacing: 0.06em;
     color: var(--text-muted);
   }
@@ -1393,7 +1362,7 @@
   }
 
   .admin-mobile-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     color: var(--text-primary);
     overflow: hidden;
@@ -1401,17 +1370,37 @@
     white-space: nowrap;
   }
 
+  .admin-sections-btn {
+    min-block-size: 36px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+
   .admin-mobile-drawer {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    z-index: 46;
     background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    padding: 12px;
-    max-block-size: calc(100dvh - 134px);
+    border-block-end: 1px solid var(--border-strong);
+    max-block-size: calc(100dvh - 108px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    box-shadow: 0 18px 40px rgba(10, 26, 47, 0.16);
+    box-shadow: 0 22px 48px rgba(10, 26, 47, 0.22);
+  }
+
+  .admin-mobile-drawer-inner {
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: 14px;
     display: grid;
-    gap: 10px;
+    gap: 12px;
+  }
+
+  @media (min-width: 640px) {
+    .admin-mobile-drawer-inner {
+      padding: 16px 24px;
+    }
   }
 
   .admin-mobile-drawer-grid {
@@ -1436,6 +1425,31 @@
     border-block-start: 1px solid var(--border-subtle);
   }
 
+  .admin-mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 42;
+    background: rgba(8, 19, 34, 0.36);
+    backdrop-filter: blur(2px);
+  }
+
+  .admin-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-block: 16px 48px;
+  }
+
+  @media (max-width: 639px) {
+    .admin-layout.container {
+      padding-inline: 12px;
+    }
+  }
+
+  .admin-layout > * {
+    min-inline-size: 0;
+  }
+
   .admin-sidebar {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -1447,6 +1461,19 @@
   }
 
   @media (min-width: 960px) {
+    .admin-mobile-subbar,
+    .admin-mobile-drawer,
+    .admin-mobile-backdrop {
+      display: none !important;
+    }
+
+    .admin-layout {
+      grid-template-columns: 240px minmax(0, 1fr);
+      align-items: start;
+      gap: 20px;
+      padding-block: 28px 60px;
+    }
+
     .admin-sidebar {
       display: flex;
       position: sticky;
@@ -1476,8 +1503,8 @@
 
   @media (pointer: coarse) {
     .admin-tab-btn,
-    .admin-mobile-bar .btn {
-      min-block-size: 42px;
+    .admin-sections-btn {
+      min-block-size: 40px;
     }
   }
 
@@ -1511,6 +1538,15 @@
     .admin-panel .sci-card {
       padding: 14px;
     }
+
+    .admin-panel .metric-card {
+      padding: 12px;
+    }
+
+    .admin-panel .metric-val {
+      font-size: 26px;
+      font-weight: 300;
+    }
   }
 
   .admin-table-wrap {
@@ -1518,13 +1554,12 @@
     max-inline-size: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
   }
 
   .admin-table-wrap:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+    border-radius: var(--radius-sm);
   }
 
   .admin-table {
@@ -1563,12 +1598,14 @@
   }
 
   .admin-cell-wrap {
-    overflow-wrap: anywhere;
-    max-inline-size: 240px;
+    overflow-wrap: break-word;
+    min-inline-size: 150px;
+    max-inline-size: 260px;
   }
 
   @media (min-width: 640px) {
     .admin-cell-wrap {
+      min-inline-size: 200px;
       max-inline-size: 400px;
     }
   }
@@ -2682,20 +2719,33 @@
     min-inline-size: 0;
   }
 
+  @media (max-width: 639px) {
+    .analytics-controls .seg-group {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .analytics-controls .seg-group::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
   .analytics-kpi-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
-  .analytics-kpi-grid .metric-val {
-    font-size: clamp(18px, 4.8vw, 24px);
-  }
-
   @media (min-width: 640px) {
     .analytics-kpi-grid {
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
       gap: 12px;
+    }
+
+    .analytics-kpi-grid .metric-val {
+      font-size: 30px;
     }
   }
 

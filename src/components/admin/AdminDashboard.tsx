@@ -157,19 +157,9 @@ export function AdminDashboard({
 
   return (
     <div>
-      <header className="site-header">
+      <header className="site-header admin-site-header">
         <div className="header-inner">
           <div className="admin-header-brand">
-            <button
-              type="button"
-              className="icon-btn admin-nav-toggle"
-              aria-expanded={mobileNavOpen}
-              aria-controls="admin-mobile-drawer"
-              aria-label={t("Toggle admin menu", "Yönetim menüsünü aç/kapat")}
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-            >
-              {mobileNavOpen ? <X size={17} /> : <Menu size={17} />}
-            </button>
             <span className="brand-name">ORIGEMUS</span>
             <span className="badge badge-accent admin-console-badge">
               ADMIN CONSOLE
@@ -237,11 +227,9 @@ export function AdminDashboard({
             </button>
           </div>
         </div>
-      </header>
 
-      <div className="container admin-layout">
-        <div className="admin-mobile-nav-wrap">
-          <div className="admin-mobile-bar">
+        <div className="admin-mobile-subbar">
+          <div className="admin-mobile-subbar-inner">
             <div className="admin-mobile-current">
               <span className="admin-mobile-kicker">
                 {t("SECTION", "BÖLÜM")}
@@ -251,17 +239,25 @@ export function AdminDashboard({
                   {t(activeTabObj.en, activeTabObj.tr)}
                 </strong>
                 {activeTabObj.badge !== undefined && (
-                  <span className="badge badge-accent">{activeTabObj.badge}</span>
+                  <span className="badge badge-accent">
+                    {activeTabObj.badge}
+                  </span>
                 )}
               </div>
             </div>
+
             <button
               type="button"
-              className="btn btn-sm"
+              className="btn btn-sm admin-sections-btn"
               aria-expanded={mobileNavOpen}
               aria-controls="admin-mobile-drawer"
               onClick={() => setMobileNavOpen((prev) => !prev)}
             >
+              {mobileNavOpen ? (
+                <X size={15} aria-hidden="true" />
+              ) : (
+                <Menu size={15} aria-hidden="true" />
+              )}
               <span>{t("Sections", "Bölümler")}</span>
               {mobileNavOpen ? (
                 <ChevronUp size={14} aria-hidden="true" />
@@ -270,13 +266,15 @@ export function AdminDashboard({
               )}
             </button>
           </div>
+        </div>
 
-          {mobileNavOpen && (
-            <nav
-              id="admin-mobile-drawer"
-              className="admin-mobile-drawer"
-              aria-label={t("Admin sections", "Yönetim bölümleri")}
-            >
+        {mobileNavOpen && (
+          <nav
+            id="admin-mobile-drawer"
+            className="admin-mobile-drawer"
+            aria-label={t("Admin sections", "Yönetim bölümleri")}
+          >
+            <div className="admin-mobile-drawer-inner">
               <div className="admin-mobile-drawer-grid">
                 {tabs.map((tab) => (
                   <button
@@ -299,7 +297,9 @@ export function AdminDashboard({
                 <span className="muted mono" style={{ fontSize: "11.5px" }}>
                   @{initialUsername || "admin"}
                 </span>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
                   <div className="seg-group" role="group" aria-label="Language">
                     <button
                       type="button"
@@ -328,10 +328,20 @@ export function AdminDashboard({
                   </button>
                 </div>
               </div>
-            </nav>
-          )}
-        </div>
+            </div>
+          </nav>
+        )}
+      </header>
 
+      {mobileNavOpen && (
+        <div
+          className="admin-mobile-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      <div className="container admin-layout">
         <aside className="admin-sidebar" aria-label="Admin sections">
           {tabs.map((tab) => (
             <button
