@@ -171,20 +171,34 @@
   .header-inner {
     max-inline-size: var(--container-max);
     margin-inline: auto;
-    padding: 12px 24px;
+    padding: 10px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 10px;
+  }
+
+  @media (min-width: 640px) {
+    .header-inner {
+      padding: 12px 24px;
+      gap: 16px;
+    }
   }
 
   .logo-area {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
     color: var(--text-primary);
     text-decoration: none;
     flex-shrink: 0;
+  }
+
+  @media (min-width: 480px) {
+    .logo-area {
+      gap: 10px;
+    }
   }
 
   .logo-area:hover {
@@ -197,11 +211,25 @@
     border-radius: 6px;
   }
 
+  @media (max-width: 479px) {
+    .origemus-logo-mark {
+      inline-size: 30px;
+      block-size: 30px;
+    }
+  }
+
   .brand-name {
     font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: 0.16em;
-    font-size: 13px;
+    letter-spacing: 0.13em;
+    font-size: 12.5px;
+  }
+
+  @media (min-width: 480px) {
+    .brand-name {
+      letter-spacing: 0.16em;
+      font-size: 13px;
+    }
   }
 
   .main-nav {
@@ -244,8 +272,20 @@
   .header-controls {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
+  }
+
+  @media (min-width: 640px) {
+    .header-controls {
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .header-desktop-ctrl {
+      display: none !important;
+    }
   }
 
   .seg-group {
@@ -300,9 +340,23 @@
   .nav-toggle {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
+    min-inline-size: 38px;
+    min-block-size: 38px;
+    padding: 0 10px;
     font-family: var(--font-mono);
     font-size: 12px;
+  }
+
+  .nav-toggle-label {
+    display: none;
+  }
+
+  @media (min-width: 480px) {
+    .nav-toggle-label {
+      display: inline;
+    }
   }
 
   @media (min-width: 1020px) {
@@ -314,7 +368,26 @@
   .mobile-menu {
     border-block-start: 1px solid var(--border-subtle);
     background: var(--bg-elevated);
-    padding: 12px 24px 16px;
+    padding: 14px 16px 20px;
+    max-block-size: calc(100dvh - 58px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 18px 40px rgba(10, 26, 47, 0.16);
+  }
+
+  .mobile-menu-sections {
+    display: grid;
+    gap: 14px;
+  }
+
+  .mobile-menu-group-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-inline: 10px;
+    margin-block-end: 4px;
   }
 
   .mobile-menu-list {
@@ -322,13 +395,16 @@
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
 
   .mobile-menu a {
-    display: block;
-    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    min-block-size: 42px;
+    padding: 9px 12px;
     border-radius: var(--radius-sm);
+    border-inline-start: 2px solid transparent;
     color: var(--text-secondary);
     font-size: 14px;
     font-weight: 500;
@@ -337,6 +413,26 @@
   .mobile-menu a[aria-current="page"] {
     color: var(--accent);
     background: var(--accent-soft);
+    border-inline-start-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .mobile-menu-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 16px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--border-subtle);
+  }
+
+  .mobile-menu-ctrl-btn {
+    min-block-size: 36px;
+    padding: 6px 12px;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
   }
 
   @media (min-width: 1020px) {
@@ -350,14 +446,20 @@
     background: var(--strip-bg);
     color: var(--strip-text);
     border-block-end: 1px solid rgba(255, 255, 255, 0.14);
-    padding-block: 10px;
+    padding-block: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .highlight-strip {
+      padding-block: 10px;
+    }
   }
 
   .highlight-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 8px 14px;
     flex-wrap: wrap;
   }
 
@@ -1249,9 +1351,16 @@
   }
 
   .brand-sub {
-    font-size: 9.5px;
+    font-size: 8.5px;
     color: var(--accent);
-    letter-spacing: 0.14em;
+    letter-spacing: 0.11em;
+  }
+
+  @media (min-width: 480px) {
+    .brand-sub {
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+    }
   }
 
   .nav-pill-link {
@@ -1421,15 +1530,25 @@
   .cmd-trigger {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    padding: 5px 10px;
+    padding: 0 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-subtle);
     background: var(--bg-surface);
     color: var(--text-secondary);
     font-size: 12px;
-    min-block-size: 32px;
+    min-inline-size: 38px;
+    min-block-size: 38px;
     cursor: pointer;
+  }
+
+  @media (min-width: 640px) {
+    .cmd-trigger {
+      min-inline-size: auto;
+      min-block-size: 32px;
+      padding: 5px 10px;
+    }
   }
 
   .cmd-trigger:hover {
@@ -1448,12 +1567,19 @@
   }
 
   .cmd-kbd {
+    display: none;
     font-family: var(--font-mono);
     font-size: 10.5px;
     padding: 1px 5px;
     border-radius: 4px;
     border: 1px solid var(--border-subtle);
     color: var(--text-muted);
+  }
+
+  @media (min-width: 768px) {
+    .cmd-kbd {
+      display: inline;
+    }
   }
 
   .command-dialog {

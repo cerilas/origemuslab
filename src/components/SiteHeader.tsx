@@ -77,25 +77,51 @@ const OUTPUTS_MENU: NavDropdownItem[] = [
   },
 ];
 
-const ALL_MOBILE_LINKS = [
-  { href: "/", en: "Home", tr: "Ana Sayfa" },
-  { href: "/about", en: "About Origemus", tr: "Origemus Hakkında" },
+const MOBILE_GROUPS: Array<{
+  id: string;
+  en: string;
+  tr: string;
+  links: Array<{ href: string; en: string; tr: string }>;
+}> = [
   {
-    href: "/research-programs",
-    en: "Research Programs",
-    tr: "Araştırma Programları",
+    id: "core",
+    en: "Overview",
+    tr: "Genel",
+    links: [
+      { href: "/", en: "Home", tr: "Ana Sayfa" },
+      { href: "/about", en: "About Origemus", tr: "Origemus Hakkında" },
+    ],
   },
-  { href: "/projects", en: "Projects & Demos", tr: "Projeler & Demolar" },
-  { href: "/model-library", en: "Model Library", tr: "Model Kütüphanesi" },
-  { href: "/publications", en: "Publications", tr: "Yayınlar" },
-  { href: "/highlights", en: "Highlights", tr: "Gündem" },
-  { href: "/people", en: "People", tr: "Ekip" },
   {
-    href: "/training-consulting",
-    en: "Training & Consulting",
-    tr: "Eğitim & Danışmanlık",
+    id: "research",
+    en: "Research",
+    tr: "Araştırma",
+    links: [
+      {
+        href: "/research-programs",
+        en: "Research Programs",
+        tr: "Araştırma Programları",
+      },
+      { href: "/projects", en: "Projects & Demos", tr: "Projeler & Demolar" },
+      { href: "/model-library", en: "Model Library", tr: "Model Kütüphanesi" },
+    ],
   },
-  { href: "/contact", en: "Contact", tr: "İletişim" },
+  {
+    id: "outputs",
+    en: "Outputs & Lab",
+    tr: "Çıktılar & Ekip",
+    links: [
+      { href: "/publications", en: "Publications", tr: "Yayınlar" },
+      { href: "/highlights", en: "Highlights", tr: "Gündem" },
+      { href: "/people", en: "People", tr: "Ekip" },
+      {
+        href: "/training-consulting",
+        en: "Training & Consulting",
+        tr: "Eğitim & Danışmanlık",
+      },
+      { href: "/contact", en: "Contact", tr: "İletişim" },
+    ],
+  },
 ];
 
 export function SiteHeader({ global }: { global: GlobalSettings }) {
@@ -138,11 +164,13 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
         setCmdOpen((v) => !v);
       } else if (e.key === "Escape") {
         closeDropdownNow();
+        setMobileOpen(false);
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         closeDropdownNow();
+        setMobileOpen(false);
       }
     };
     window.addEventListener("keydown", handleKey);
@@ -478,7 +506,7 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
               <kbd className="cmd-kbd">⌘K</kbd>
             </button>
 
-            <div className="seg-group" role="group" aria-label="Language switch">
+            <div className="seg-group header-desktop-ctrl" role="group" aria-label="Language switch">
               <button
                 type="button"
                 className="seg-btn"
@@ -499,7 +527,7 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn header-desktop-ctrl"
               onClick={toggleTheme}
               aria-label={
                 theme === "dark"
@@ -516,10 +544,15 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
               className="icon-btn nav-toggle"
               aria-controls="mobile-nav"
               aria-expanded={mobileOpen}
+              aria-label={
+                mobileOpen
+                  ? t("Close menu", "Menüyü kapat")
+                  : t("Open menu", "Menüyü aç")
+              }
               onClick={() => setMobileOpen((v) => !v)}
             >
-              {mobileOpen ? <X size={16} /> : <Menu size={16} />}
-              <span>{t("Menu", "Menü")}</span>
+              {mobileOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+              <span className="nav-toggle-label">{t("Menu", "Menü")}</span>
             </button>
           </div>
         </div>
@@ -535,25 +568,85 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
               className="mobile-menu"
               aria-label="Mobile navigation"
             >
-              <ul className="mobile-menu-list">
-                {ALL_MOBILE_LINKS.map((item) => {
-                  const isCurrent =
-                    item.href === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(item.href);
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={isCurrent ? "page" : undefined}
-                        onClick={() => setMobileOpen(false)}
-                      >
-                        {t(item.en, item.tr)}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="mobile-menu-sections">
+                {MOBILE_GROUPS.map((group) => (
+                  <div key={group.id} className="mobile-menu-group">
+                    <div className="mobile-menu-group-label mono">
+                      {t(group.en, group.tr)}
+                    </div>
+                    <ul className="mobile-menu-list">
+                      {group.links.map((item) => {
+                        const isCurrent =
+                          item.href === "/"
+                            ? pathname === "/"
+                            : pathname.startsWith(item.href);
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              aria-current={isCurrent ? "page" : undefined}
+                              onClick={() => setMobileOpen(false)}
+                            >
+                              {t(item.en, item.tr)}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mobile-menu-controls">
+                <div className="seg-group" role="group" aria-label={t("Language", "Dil")}>
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    aria-pressed={lang === "en"}
+                    onClick={() => setLang("en")}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    className="seg-btn"
+                    aria-pressed={lang === "tr"}
+                    onClick={() => setLang("tr")}
+                  >
+                    TR
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="icon-btn mobile-menu-ctrl-btn"
+                  onClick={toggleTheme}
+                  aria-label={t("Toggle color theme", "Tema değiştir")}
+                >
+                  {theme === "dark" ? (
+                    <Sun size={14} aria-hidden="true" />
+                  ) : (
+                    <Moon size={14} aria-hidden="true" />
+                  )}
+                  <span>
+                    {theme === "dark"
+                      ? t("Light mode", "Açık tema")
+                      : t("Dark mode", "Koyu tema")}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="icon-btn mobile-menu-ctrl-btn"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setCmdOpen(true);
+                  }}
+                >
+                  <Search size={14} aria-hidden="true" />
+                  <span>{t("Search", "Ara")}</span>
+                </button>
+              </div>
             </motion.nav>
           )}
         </AnimatePresence>
