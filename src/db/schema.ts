@@ -178,6 +178,29 @@ ALTER TABLE publications ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFA
 ALTER TABLE people ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
 ALTER TABLE training_items ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
 ALTER TABLE highlights ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS analytics_visits (
+  id SERIAL PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  visitor_id TEXT NOT NULL,
+  path TEXT NOT NULL,
+  referrer TEXT NOT NULL DEFAULT '',
+  country_code TEXT NOT NULL DEFAULT '',
+  country_name TEXT NOT NULL DEFAULT '',
+  region TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  device_type TEXT NOT NULL DEFAULT 'desktop',
+  browser TEXT NOT NULL DEFAULT '',
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  duration_seconds INT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_visits_started_at ON analytics_visits (started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_analytics_visits_session_id ON analytics_visits (session_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_visits_country ON analytics_visits (country_code);
 `;
 
 export async function runSchema(): Promise<void> {

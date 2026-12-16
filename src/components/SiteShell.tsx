@@ -4,6 +4,8 @@ import { SEED_GLOBAL } from "@/db/seed-data";
 import { SiteHeader } from "./SiteHeader";
 import { HighlightStrip } from "./HighlightStrip";
 import { SiteFooter } from "./SiteFooter";
+import { CookieConsent } from "./CookieConsent";
+import { AnalyticsTracker } from "./AnalyticsTracker";
 
 async function ShellInner({
   children,
@@ -41,10 +43,14 @@ export function SiteShell({
   showHighlightStrip?: boolean;
 }) {
   return (
-    <Suspense fallback={<ShellFallback>{children}</ShellFallback>}>
-      <ShellInner showHighlightStrip={showHighlightStrip}>
-        {children}
-      </ShellInner>
-    </Suspense>
+    <>
+      <Suspense fallback={<ShellFallback>{children}</ShellFallback>}>
+        <ShellInner showHighlightStrip={showHighlightStrip}>
+          {children}
+        </ShellInner>
+      </Suspense>
+      <AnalyticsTracker />
+      <CookieConsent />
+    </>
   );
 }

@@ -2,9 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, Mail, MapPin, Moon, Sun } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Cookie, Mail, MapPin, Moon, Sun } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { OrigemusLogo } from "./OrigemusLogo";
+import { openCookiePreferences } from "@/lib/consent";
 import type { GlobalSettings } from "@/lib/types";
 
 export function SiteFooter({
@@ -164,6 +165,16 @@ export function SiteFooter({
             <Link href="/admin" className="footer-util-btn mono">
               {t("Admin", "Yönetim")}
             </Link>
+
+            <button
+              type="button"
+              className="footer-util-btn"
+              onClick={openCookiePreferences}
+              aria-label={t("Cookie preferences", "Çerez tercihleri")}
+            >
+              <Cookie size={13} aria-hidden="true" />
+              <span>{t("Cookies", "Çerezler")}</span>
+            </button>
 
             <button
               type="button"

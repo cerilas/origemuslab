@@ -8,10 +8,12 @@ import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
 import { InboxManager, MediaManager, SecurityManager } from "./MediaAndInbox";
+import { AnalyticsDashboard } from "./AnalyticsDashboard";
 import type { FullSiteData } from "@/lib/types";
 
 type TabId =
   | "overview"
+  | "analytics"
   | "global"
   | "home"
   | "about"
@@ -73,6 +75,7 @@ export function AdminDashboard({
 
   const tabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
     { id: "overview", en: "Overview", tr: "Genel Bakış" },
+    { id: "analytics", en: "Statistics", tr: "İstatistikler" },
     { id: "global", en: "Global & Contact", tr: "Genel & İletişim" },
     { id: "home", en: "Home Page", tr: "Ana Sayfa" },
     { id: "about", en: "About Page", tr: "Hakkında Sayfası" },
@@ -268,7 +271,14 @@ export function AdminDashboard({
                       siteData.global.contact_email}
                   </span>
                 </div>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    onClick={() => setActiveTab("analytics")}
+                  >
+                    {t("Open Statistics", "İstatistikleri Aç")}
+                  </button>
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -295,6 +305,8 @@ export function AdminDashboard({
               </div>
             </div>
           )}
+
+          {activeTab === "analytics" && <AnalyticsDashboard />}
 
           {(activeTab === "global" ||
             activeTab === "home" ||
