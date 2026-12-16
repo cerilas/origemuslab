@@ -579,6 +579,32 @@
     gap: 10px;
   }
 
+  @media (max-width: 639px) {
+    .hero-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      inline-size: 100%;
+    }
+
+    .hero-actions > .btn {
+      inline-size: 100%;
+      min-width: 0;
+      white-space: normal;
+      text-align: center;
+      padding: 10px 10px;
+      font-size: 12.5px;
+      line-height: 1.25;
+      gap: 5px;
+    }
+
+    .hero-actions > .btn:first-child {
+      grid-column: 1 / -1;
+      font-size: 13.5px;
+      padding: 11px 14px;
+    }
+  }
+
   /* Buttons */
   .btn {
     display: inline-flex;
