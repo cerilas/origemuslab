@@ -96,10 +96,6 @@ export function SiteSettingsEditor({
   const [status, setStatus] = useState("");
   const [mailEnvStatus, setMailEnvStatus] = useState<{
     configured: boolean;
-    hasBaseUrl: boolean;
-    hasAuth: boolean;
-    senderId: number;
-    baseUrl?: string;
   } | null>(null);
   const [testingMail, setTestingMail] = useState(false);
   const [mailTestResult, setMailTestResult] = useState<{
@@ -112,19 +108,9 @@ export function SiteSettingsEditor({
     let active = true;
     fetch("/api/contact/test-mail")
       .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (
-          d: {
-            configured: boolean;
-            hasBaseUrl: boolean;
-            hasAuth: boolean;
-            senderId: number;
-            baseUrl?: string;
-          } | null
-        ) => {
-          if (active && d) setMailEnvStatus(d);
-        }
-      )
+      .then((d: { configured: boolean } | null) => {
+        if (active && d) setMailEnvStatus(d);
+      })
       .catch(() => {});
     return () => {
       active = false;
@@ -154,8 +140,8 @@ export function SiteSettingsEditor({
         setMailTestResult({
           ok: false,
           text: t(
-            "Admin session expired (e.g. after SESSION_SECRET change). Please Sign Out and sign in again.",
-            "Admin oturumu geçersiz veya süresi doldu (örn. SESSION_SECRET değişikliği sonrası). Lütfen sağ üstten Çıkış yapıp tekrar giriş yapın."
+            "Your session has expired. Please sign out and sign in again.",
+            "Oturumunuzun süresi doldu. Lütfen çıkış yapıp tekrar giriş yapın."
           ),
         });
       } else if (res.ok && data.ok) {
@@ -196,12 +182,12 @@ export function SiteSettingsEditor({
       if (res.ok) {
         const updated = (await res.json()) as FullSiteData;
         onSaved(updated);
-        setStatus(t("Saved to PostgreSQL.", "PostgreSQL veritabanına kaydedildi."));
+        setStatus(t("Changes saved.", "Değişiklikler kaydedildi."));
       } else if (res.status === 401) {
         setStatus(
           t(
-            "Admin session expired (e.g. after SESSION_SECRET change). Please Sign Out and sign in again.",
-            "Admin oturumu geçersiz veya süresi doldu (örn. SESSION_SECRET değişikliği sonrası). Lütfen sağ üstten Çıkış yapıp tekrar giriş yapın."
+            "Your session has expired. Please sign out and sign in again.",
+            "Oturumunuzun süresi doldu. Lütfen çıkış yapıp tekrar giriş yapın."
           )
         );
       } else {
@@ -328,8 +314,8 @@ export function SiteSettingsEditor({
               <Mail size={16} style={{ color: "var(--accent)" }} />
               <strong>
                 {t(
-                  "Form Notification Delivery (Cerilas Mail API)",
-                  "İletişim Formu Bildirim Ayarı (Cerilas Mail API)"
+                  "Form Email Notifications",
+                  "İletişim Formu E-posta Bildirimleri"
                 )}
               </strong>
             </div>
@@ -340,13 +326,10 @@ export function SiteSettingsEditor({
                 }`}
               >
                 {mailEnvStatus.configured
-                  ? t(
-                      `API Ready · Sender #${mailEnvStatus.senderId}${mailEnvStatus.baseUrl ? ` · ${mailEnvStatus.baseUrl}` : ""}`,
-                      `API Hazır · Sender #${mailEnvStatus.senderId}${mailEnvStatus.baseUrl ? ` · ${mailEnvStatus.baseUrl}` : ""}`
-                    )
+                  ? t("Email Service Active", "E-posta Servisi Aktif")
                   : t(
-                      "Env Missing (CERILAS_MAIL_BASE_URL / EMAIL / PASSWORD)",
-                      "Env Eksik (CERILAS_MAIL_BASE_URL / EMAIL / PASSWORD)"
+                      "Email Service Not Configured",
+                      "E-posta Servisi Ayarlı Değil"
                     )}
               </span>
             )}
@@ -389,8 +372,8 @@ export function SiteSettingsEditor({
             </div>
             <p className="muted" style={{ fontSize: "12px", marginTop: "6px" }}>
               {t(
-                "New contact form submissions are saved to Contact Inquiries and automatically emailed here via Cerilas Mail API (/api/mail/send). Separate multiple addresses with commas.",
-                "İletişim formundan gelen tüm mesajlar Gelen Mesajlar bölümüne kaydedilir ve Cerilas Mail API (/api/mail/send) üzerinden buraya otomatik mail gönderilir. Birden fazla adres için virgül kullanabilirsiniz."
+                "New contact form messages appear under Contact Inquiries and are automatically emailed to the address above. Separate multiple addresses with commas.",
+                "İletişim formundan gelen tüm mesajlar Gelen Mesajlar bölümünde listelenir ve yukarıdaki adrese otomatik e-posta olarak gönderilir. Birden fazla adres için virgül kullanabilirsiniz."
               )}
             </p>
           </div>

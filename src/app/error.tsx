@@ -20,17 +20,14 @@ export default function GlobalSegmentError({
         className="sci-card"
         style={{ maxWidth: "620px", marginInline: "auto", display: "grid", gap: "14px" }}
       >
-        <span className="sci-code">SYSTEM // DIAGNOSTIC</span>
-        <h1 className="section-title">
-          Bir bağlantı veya sunucu hatası oluştu
-        </h1>
+        <h1 className="section-title">Bir sorun oluştu</h1>
         <p className="body-text">
-          Sayfa yüklenirken sunucu tarafında geçici bir hata meydana geldi.
-          Veritabanı bağlantısı veya ortam değişkenleri kontrol edilebilir.
+          Sayfa yüklenirken geçici bir sorun meydana geldi. Lütfen tekrar
+          deneyin.
         </p>
         {error?.digest && (
           <div className="callout-note mono" style={{ fontSize: "12px", margin: 0 }}>
-            ERROR DIGEST: <strong>{error.digest}</strong>
+            Referans kodu: <strong>{error.digest}</strong>
           </div>
         )}
         <div className="meta-row">
@@ -41,8 +38,8 @@ export default function GlobalSegmentError({
           >
             Tekrar Dene
           </button>
-          <Link href="/api/health" className="btn btn-sm">
-            Veritabanı Durumunu Kontrol Et (/api/health)
+          <Link href="/" className="btn btn-sm">
+            Ana Sayfaya Dön
           </Link>
         </div>
       </div>

@@ -16,7 +16,6 @@ interface UploadedAsset {
 export function MediaManager() {
   const { t } = useLang();
   const [items, setItems] = useState<UploadedAsset[]>([]);
-  const [uploadDir, setUploadDir] = useState<string>("/uploads");
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
@@ -26,10 +25,8 @@ export function MediaManager() {
     if (res.ok) {
       const data = (await res.json()) as {
         items: UploadedAsset[];
-        uploadDir?: string;
       };
       setItems(data.items);
-      if (data.uploadDir) setUploadDir(data.uploadDir);
     }
   };
 
@@ -37,10 +34,9 @@ export function MediaManager() {
     let active = true;
     fetch("/api/media")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { items: UploadedAsset[]; uploadDir?: string } | null) => {
+      .then((data: { items: UploadedAsset[] } | null) => {
         if (active && data) {
           setItems(data.items);
-          if (data.uploadDir) setUploadDir(data.uploadDir);
         }
       })
       .catch(() => {});
@@ -62,12 +58,7 @@ export function MediaManager() {
       if (!res.ok) {
         setMsg(data.error || "Upload failed");
       } else {
-        setMsg(
-          t(
-            `Uploaded to ${data.url}`,
-            `Dosya kalıcı alana yüklendi: ${data.url}`
-          )
-        );
+        setMsg(t("File uploaded successfully.", "Dosya başarıyla yüklendi."));
         await refreshMedia();
       }
     } finally {
@@ -98,12 +89,12 @@ export function MediaManager() {
       <div className="section-header">
         <div>
           <h2 className="section-title">
-            {t("Media Library (/uploads Volume)", "Medya Kütüphanesi (/uploads Kalıcı Alan)")}
+            {t("Media Library", "Medya Kütüphanesi")}
           </h2>
           <p className="muted" style={{ fontSize: "13px" }}>
             {t(
-              `Active persistent directory: ${uploadDir}. On Railway, mount a Volume at /uploads.`,
-              `Aktif kalıcı dizin: ${uploadDir}. Railway üzerinde /uploads yoluna Volume bağlayın.`
+              "Upload images or PDF documents to use across pages, projects, and team profiles.",
+              "Sayfalarda, projelerde ve ekip profillerinde kullanmak üzere görsel veya PDF yükleyin."
             )}
           </p>
         </div>
@@ -128,7 +119,7 @@ export function MediaManager() {
             <tr>
               <th>{t("Preview", "Önizleme")}</th>
               <th>{t("Filename", "Dosya Adı")}</th>
-              <th>MIME</th>
+              <th>{t("Type", "Tür")}</th>
               <th>{t("Size", "Boyut")}</th>
               <th>URL</th>
               <th>{t("Actions", "İşlemler")}</th>
@@ -139,8 +130,8 @@ export function MediaManager() {
               <tr>
                 <td colSpan={6} className="muted">
                   {t(
-                    "No uploaded media yet. Built-in assets in /public remain available.",
-                    "Henüz yüklenmiş medya yok. /public altındaki varsayılan görseller aktiftir."
+                    "No uploaded files yet. Default site visuals remain active.",
+                    "Henüz yüklenmiş dosya yok. Varsayılan site görselleri kullanılmaya devam eder."
                   )}
                 </td>
               </tr>
@@ -481,8 +472,8 @@ export function SecurityManager() {
       </h2>
       <p className="muted mt-1" style={{ fontSize: "13.5px" }}>
         {t(
-          "Update your admin sign-in password stored in PostgreSQL.",
-          "PostgreSQL içinde saklanan yönetici giriş şifrenizi güncelleyin."
+          "Update your admin sign-in password.",
+          "Yönetici paneli giriş şifrenizi güncelleyin."
         )}
       </p>
 

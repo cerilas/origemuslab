@@ -52,7 +52,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
       is_published: true,
     },
     fields: [
-      { key: "slug", label: "Anchor Slug (e.g. gt, ai, uav)", type: "text" },
+      { key: "slug", label: "Short Code (e.g. gt, ai, uav)", type: "text" },
       { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
       { key: "title_en", label: "Title (EN)", type: "text" },
       { key: "title_tr", label: "Title (TR)", type: "text" },
@@ -86,7 +86,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     fields: [
       {
         key: "category_slug",
-        label: "Category Slug (uav, game, energy, ml, portfolio, digital, tourism)",
+        label: "Category Code (uav, game, energy, ml, portfolio, digital, tourism)",
         type: "text",
       },
       { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
@@ -135,7 +135,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     fields: [
       {
         key: "section_slug",
-        label: "Section Slug (principles, game, rl, opt, uav, forecast, portfolio)",
+        label: "Section Code (principles, game, rl, opt, uav, forecast, portfolio)",
         type: "text",
       },
       { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
@@ -215,7 +215,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
       { key: "badges", label: "Metadata Badges", type: "badges" },
       { key: "focus_tags", label: "Focus Tags (comma-separated)", type: "tags" },
       { key: "links", label: "External Links (DOI, PDF, etc.)", type: "links" },
-      { key: "anchor_id", label: "Anchor ID (optional)", type: "text" },
+      { key: "anchor_id", label: "Link Code (optional)", type: "text" },
       { key: "note_en", label: "Footer Note (EN)", type: "text" },
       { key: "note_tr", label: "Footer Note (TR)", type: "text" },
       { key: "sort_order", label: "Sort Order", type: "number" },
@@ -304,7 +304,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     fields: [
       {
         key: "section_slug",
-        label: "Section Slug (training, workshops, consulting, partnerships)",
+        label: "Section Code (training, workshops, consulting, partnerships)",
         type: "text",
       },
       { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
@@ -374,7 +374,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
         ],
       },
       { key: "year", label: "Year", type: "number" },
-      { key: "date_iso", label: "ISO Date (YYYY-MM-DD)", type: "text" },
+      { key: "date_iso", label: "Date (YYYY-MM-DD)", type: "text" },
       { key: "date_display", label: "Display Date / Venue", type: "text" },
       { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
       { key: "title_en", label: "Title (EN)", type: "text" },
@@ -540,7 +540,7 @@ export function CollectionManager({
             {t(schema.titleEn, schema.titleTr)}
           </h2>
           <p className="muted mono" style={{ fontSize: "12px" }}>
-            {items.length} {t("records in PostgreSQL", "kayıt PostgreSQL içinde")}
+            {items.length} {t("items", "kayıt")}
           </p>
         </div>
 

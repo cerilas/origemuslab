@@ -204,7 +204,9 @@ export function AdminDashboard({
         <main className="admin-panel">
           {activeTab === "overview" && (
             <div>
-              <span className="sci-code">POSTGRESQL // CONTENT INVENTORY</span>
+              <span className="sci-code">
+                {t("CONTENT OVERVIEW", "İÇERİK ÖZETİ")}
+              </span>
               <h1 className="section-title mt-1">
                 {t(
                   "Origemus Content Management",
@@ -213,8 +215,8 @@ export function AdminDashboard({
               </h1>
               <p className="body-text mt-1">
                 {t(
-                  "All site text, pages, collections, and uploaded media are stored in PostgreSQL and updated live without redeploying.",
-                  "Tüm site metinleri, sayfalar, koleksiyonlar ve yüklenen dosyalar PostgreSQL içinde saklanır ve yeniden deploy gerektirmeden anlık güncellenir."
+                  "All site text, pages, research lists, and uploaded files are updated live as soon as you save.",
+                  "Tüm site metinleri, sayfalar, araştırma listeleri ve yüklenen dosyalar kaydettiğiniz anda sitede canlı olarak güncellenir."
                 )}
               </p>
 
