@@ -5,7 +5,6 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useSyncExternalStore,
 } from "react";
 import { MotionConfig } from "framer-motion";
@@ -21,7 +20,7 @@ interface LanguageContextValue {
   t: (en: string, tr: string) => string;
 }
 
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+const DefaultLangContext = createContext<Lang>("en");
 
 const LANG_STORAGE_KEY = "origemus_lang";
 const THEME_STORAGE_KEY = "origemus_theme";
@@ -56,13 +55,29 @@ function readTheme(): Theme {
   return "light";
 }
 
-export function LanguageProvider({
-  children,
-  defaultLang = "en",
-}: {
-  children: React.ReactNode;
-  defaultLang?: Lang;
-}) {
+function setStoredLang(next: Lang) {
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, next);
+    window.dispatchEvent(new Event(STORE_EVENT));
+  } catch {
+    // ignore
+  }
+}
+
+function toggleStoredTheme() {
+  try {
+    const current = readTheme();
+    const next: Theme = current === "dark" ? "light" : "dark";
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    window.dispatchEvent(new Event(STORE_EVENT));
+  } catch {
+    // ignore
+  }
+}
+
+export function useLang(): LanguageContextValue {
+  const defaultLang = useContext(DefaultLangContext);
+
   const lang = useSyncExternalStore(
     subscribePrefs,
     () => readLang(defaultLang),
@@ -71,58 +86,49 @@ export function LanguageProvider({
 
   const theme = useSyncExternalStore(
     subscribePrefs,
-    () => readTheme(),
+    readTheme,
     () => "light" as Theme
   );
-
-  useEffect(() => {
-    document.documentElement.setAttribute("lang", lang);
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [lang, theme]);
-
-  const setLang = useCallback((next: Lang) => {
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
-      window.dispatchEvent(new Event(STORE_EVENT));
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    try {
-      const current = readTheme();
-      const next: Theme = current === "dark" ? "light" : "dark";
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-      window.dispatchEvent(new Event(STORE_EVENT));
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const t = useCallback(
     (en: string, tr: string) => (lang === "tr" ? tr || en : en || tr),
     [lang]
   );
 
-  const value = useMemo(
-    () => ({ lang, setLang, theme, toggleTheme, t }),
-    [lang, setLang, theme, toggleTheme, t]
-  );
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <LanguageContext.Provider value={value}>
-        {children}
-      </LanguageContext.Provider>
-    </MotionConfig>
-  );
+  return {
+    lang,
+    setLang: setStoredLang,
+    theme,
+    toggleTheme: toggleStoredTheme,
+    t,
+  };
 }
 
-export function useLang() {
-  const ctx = useContext(LanguageContext);
-  if (!ctx) {
-    throw new Error("useLang must be used inside LanguageProvider");
-  }
-  return ctx;
+function DocumentPrefsSync() {
+  const { lang, theme } = useLang();
+
+  useEffect(() => {
+    document.documentElement.setAttribute("lang", lang);
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-origemus", theme);
+  }, [lang, theme]);
+
+  return null;
+}
+
+export function LanguageProvider({
+  children,
+  defaultLang = "en",
+}: {
+  children: React.ReactNode;
+  defaultLang?: Lang;
+}) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <DefaultLangContext.Provider value={defaultLang}>
+        <DocumentPrefsSync />
+        {children}
+      </DefaultLangContext.Provider>
+    </MotionConfig>
+  );
 }

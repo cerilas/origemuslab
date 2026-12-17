@@ -14,10 +14,12 @@ import type {
 
 export const SEED_GLOBAL: GlobalSettings = {
   brand_name: "ORIGEMUS",
-  brand_tagline_en: "Independent Research Initiative",
-  brand_tagline_tr: "Bağımsız Araştırma Girişimi",
-  footer_copyright_en: "© 2025 Origemus · Independent Research Initiative",
-  footer_copyright_tr: "© 2025 Origemus · Bağımsız Araştırma Girişimi",
+  brand_tagline_en: "Open Systems. Finite Resources. Better Decisions.",
+  brand_tagline_tr: "Açık Sistemler. Sınırlı Kaynaklar. Daha İyi Kararlar.",
+  footer_copyright_en:
+    "© 2026 Origemus Decision Lab · Open Systems. Finite Resources. Better Decisions.",
+  footer_copyright_tr:
+    "© 2026 Origemus Decision Lab · Açık Sistemler. Sınırlı Kaynaklar. Daha İyi Kararlar.",
   logo_url: "/logo.svg",
   default_lang: "en",
   contact_email: "eroglu.yunus@gmail.com",

@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import { OrigemusAnimatedMark } from "@/components/OrigemusLogo";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import Antigravity from "@/components/Antigravity";
 import type {
@@ -75,7 +76,7 @@ export function HomeView({
   projects: ProjectItem[];
   people: PersonItem[];
 }) {
-  const { theme, t } = useLang();
+  const { lang, theme, t } = useLang();
   const [labTab, setLabTab] = useState<LabTab>("uav");
   const isDesktop = useSyncExternalStore(
     subscribeDesktopQuery,
@@ -196,8 +197,8 @@ export function HomeView({
             <Antigravity
               colors={
                 theme === "light"
-                  ? ["#0D7A78", "#0A1A2F", "#2563EB"]
-                  : ["#47C1BF", "#2DD4BF", "#8BB8D6"]
+                  ? ["#84143F", "#310F2B", "#941344", "#B8305E"]
+                  : ["#D1EE58", "#AB2452", "#E0F683", "#FFF1D9"]
               }
               count={1400}
               magnetRadius={9}
@@ -206,7 +207,7 @@ export function HomeView({
               waveAmplitude={0.85}
               waveCount={3}
               ambient={0.22}
-              opacity={theme === "light" ? 0.55 : 0.78}
+              opacity={theme === "light" ? 0.52 : 0.78}
               lightMode={theme === "light"}
               autoAnimate={true}
               interactive={true}
@@ -548,6 +549,115 @@ export function HomeView({
               </div>
             </motion.div>
           </AnimatePresence>
+        </div>
+      </section>
+
+      {/* 5.5) WIND WAKE RESEARCH SPOTLIGHT & BEHIND THE MARK */}
+      <section className="page-section">
+        <div className="container" style={{ display: "grid", gap: "28px" }}>
+          <motion.div
+            className="wind-spotlight-card"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            variants={fadeUp}
+          >
+            <div className="wind-spotlight-copy">
+              <span className="sci-code" style={{ fontWeight: 700 }}>
+                {t("WIND ENERGY", "RÜZGÂR ENERJİSİ")}
+              </span>
+              <h2 className="wind-spotlight-title">
+                {lang === "tr" ? (
+                  <>
+                    Rüzgârın da <em>gölgesi</em> olur mu?
+                  </>
+                ) : (
+                  <>
+                    Can wind cast a <em>shadow?</em>
+                  </>
+                )}
+              </h2>
+              <p className="body-text" style={{ margin: 0 }}>
+                {t(
+                  "A turbine slows the wind behind it. How does this affect the best layout for the entire wind farm?",
+                  "Bir türbin arkasındaki rüzgârı yavaşlatır. Bu etkiyi hesaba katınca en iyi yerleşim nasıl değişir?"
+                )}
+              </p>
+              <div className="meta-row" style={{ marginTop: "6px" }}>
+                <Link href="/research-programs" className="btn btn-primary">
+                  <span>{t("Research areas", "Araştırma alanları")}</span>
+                  <ArrowUpRight size={15} />
+                </Link>
+                <Link href="/about#story" className="btn btn-ghost">
+                  <span>{t("Our story", "Hikâyemiz")}</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="wind-spotlight-art-wrap" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={
+                  theme === "dark"
+                    ? "/brand/Ruzgar-Gece.svg"
+                    : "/brand/Ruzgar-Acik.svg"
+                }
+                alt=""
+                className="wind-spotlight-art"
+              />
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="sci-card"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            variants={fadeUp}
+          >
+            <div className="brand-story-grid">
+              <div>
+                <span className="sci-code" style={{ fontWeight: 700, display: "block", marginBottom: "14px" }}>
+                  {t("BEHIND THE MARK", "AMBLEMİN HİKÂYESİ")}
+                </span>
+                <OrigemusAnimatedMark
+                  replayLabel={t("Play animation", "Animasyonu oynat")}
+                />
+              </div>
+
+              <div className="brand-story-copy">
+                <h2 className="section-title">
+                  {lang === "tr" ? (
+                    <>
+                      Kararın <em>geometrisi</em>
+                    </>
+                  ) : (
+                    <>
+                      The <em>geometry</em> of a decision
+                    </>
+                  )}
+                </h2>
+                <p>
+                  {t(
+                    "In Gaziantep, the first thing you look for when opening a pistachio is the small split in its shell. The eye enters the Origemus mark through a similar opening: an open system ring, a closed sour-cherry constraint ellipse, and an off-centre pistachio-green decision seed.",
+                    "Gaziantep’te bir Antep fıstığını açmak için kabuğundaki küçük aralığı bulursunuz. Origemus’un ambleminde de gözün izlediği yol bu açıklıktan başlar: çevreden bilgi alan açık bir halka, sınırları çizen kapalı vişne elips ve merkezden hafifçe kaymış fıstık yeşili karar çekirdeği."
+                  )}
+                </p>
+                <div className="brand-motto-line">
+                  {t(
+                    "Open Systems. Finite Resources. Better Decisions.",
+                    "Açık Sistemler. Sınırlı Kaynaklar. Daha İyi Kararlar."
+                  )}
+                </div>
+                <div>
+                  <Link href="/about#story" className="btn btn-sm">
+                    <span>{t("Read the full story", "Hikâyenin tamamı")}</span>
+                    <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </section>
 

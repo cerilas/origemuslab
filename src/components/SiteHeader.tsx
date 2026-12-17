@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { CommandSearchModal } from "./CommandSearchModal";
-import { OrigemusLogo } from "./OrigemusLogo";
+import { OrigemusLogo, OrigemusWordmark } from "./OrigemusLogo";
 import type { GlobalSettings } from "@/lib/types";
 
 interface NavDropdownItem {
@@ -193,24 +193,29 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
     <>
       <header ref={headerRef} className="site-header">
         <div className="header-inner">
-          <Link className="logo-area" href="/" aria-label="Origemus Home">
+          <Link className="logo-area" href="/" aria-label="Origemus Decision Lab Home">
             {!global.logo_url ||
             global.logo_url === "/logo.png" ||
             global.logo_url === "/logo.svg" ? (
-              <OrigemusLogo size={34} />
+              <>
+                <OrigemusWordmark width={186} className="header-wordmark" />
+                <OrigemusLogo size={34} className="header-emblem-compact" />
+              </>
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={global.logo_url}
-                alt={`${global.brand_name} Logo`}
-                width={34}
-                height={34}
-              />
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={global.logo_url}
+                  alt={`${global.brand_name} Logo`}
+                  width={34}
+                  height={34}
+                />
+                <span className="brand-name-wrap">
+                  <span className="brand-name">{global.brand_name || "ORIGEMUS"}</span>
+                  <span className="brand-sub mono">DECISION LAB</span>
+                </span>
+              </>
             )}
-            <span className="brand-name-wrap">
-              <span className="brand-name">{global.brand_name || "ORIGEMUS"}</span>
-              <span className="brand-sub mono">DECISION LAB</span>
-            </span>
           </Link>
 
           <nav className="main-nav" aria-label="Primary">

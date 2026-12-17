@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import { OrigemusLogo } from "@/components/OrigemusLogo";
 import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
@@ -160,6 +161,7 @@ export function AdminDashboard({
       <header className="site-header admin-site-header">
         <div className="header-inner">
           <div className="admin-header-brand">
+            <OrigemusLogo size={28} />
             <span className="brand-name">ORIGEMUS</span>
             <span className="badge badge-accent admin-console-badge">
               ADMIN CONSOLE

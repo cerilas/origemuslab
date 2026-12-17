@@ -1,22 +1,49 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 
-const roboto = Roboto({
-  subsets: ["latin", "latin-ext"],
-  weight: ["100", "300", "400", "500", "700", "900"],
-  variable: "--font-roboto",
+const dmSans = localFont({
+  src: [
+    {
+      path: "../fonts/DMSans_400Regular.ttf",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../fonts/DMSans_700Bold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const fraunces = localFont({
+  src: [
+    {
+      path: "../fonts/Fraunces_700Bold.ttf",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../fonts/Fraunces_700Bold_Italic.ttf",
+      weight: "700",
+      style: "italic",
+    },
+  ],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Origemus – Strategic Intelligence for Complex Decision Systems",
-    template: "%s · Origemus",
+    default: "Origemus Decision Lab — Open Systems. Finite Resources. Better Decisions.",
+    template: "%s · Origemus Decision Lab",
   },
   description:
-    "Independent research initiative working on game theory, artificial intelligence, optimization, and complex decision systems.",
+    "Origemus Decision Lab: Open Systems. Finite Resources. Better Decisions. Independent research initiative in game theory, artificial intelligence, optimization, and complex decision systems.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,8 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="light"
+      data-origemus="light"
       data-scroll-behavior="smooth"
-      className={roboto.variable}
+      className={`${dmSans.variable} ${fraunces.variable}`}
       suppressHydrationWarning
     >
       <body>

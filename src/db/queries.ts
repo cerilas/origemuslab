@@ -32,9 +32,28 @@ export async function getSiteSettings(): Promise<FullSiteData> {
   const map = new Map<string, unknown>(rows.map((r) => [r.key, r.value]));
 
   const rawGlobal = (map.get("global") as Partial<GlobalSettings>) || {};
+  const isLegacyTagline =
+    !rawGlobal.brand_tagline_en ||
+    rawGlobal.brand_tagline_en === "Independent Research Initiative";
+  const isLegacyCopyright =
+    !rawGlobal.footer_copyright_en ||
+    rawGlobal.footer_copyright_en ===
+      "© 2025 Origemus · Independent Research Initiative";
   const globalSettings: GlobalSettings = {
     ...SEED_GLOBAL,
     ...rawGlobal,
+    brand_tagline_en: isLegacyTagline
+      ? SEED_GLOBAL.brand_tagline_en
+      : (rawGlobal.brand_tagline_en as string),
+    brand_tagline_tr: isLegacyTagline
+      ? SEED_GLOBAL.brand_tagline_tr
+      : (rawGlobal.brand_tagline_tr || SEED_GLOBAL.brand_tagline_tr),
+    footer_copyright_en: isLegacyCopyright
+      ? SEED_GLOBAL.footer_copyright_en
+      : (rawGlobal.footer_copyright_en as string),
+    footer_copyright_tr: isLegacyCopyright
+      ? SEED_GLOBAL.footer_copyright_tr
+      : (rawGlobal.footer_copyright_tr || SEED_GLOBAL.footer_copyright_tr),
     notification_email:
       rawGlobal.notification_email ??
       rawGlobal.contact_email ??

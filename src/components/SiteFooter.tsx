@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Cookie, Mail, MapPin, Moon, Sun } from "lucide-react";
 import { useLang } from "./LanguageProvider";
-import { OrigemusLogo } from "./OrigemusLogo";
+import { OrigemusWordmark } from "./OrigemusLogo";
 import { openCookiePreferences } from "@/lib/consent";
 import type { GlobalSettings } from "@/lib/types";
 
@@ -41,24 +41,26 @@ export function SiteFooter({
         <div className="footer-grid">
           {/* Brand & Mission */}
           <div className="footer-brand-col">
-            <Link className="footer-brand-link" href="/" aria-label="Origemus Home">
+            <Link className="footer-brand-link" href="/" aria-label="Origemus Decision Lab Home">
               {!global.logo_url ||
               global.logo_url === "/logo.png" ||
               global.logo_url === "/logo.svg" ? (
-                <OrigemusLogo size={32} />
+                <OrigemusWordmark width={186} className="footer-wordmark" />
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={global.logo_url}
-                  alt={`${global.brand_name} Logo`}
-                  width={32}
-                  height={32}
-                />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={global.logo_url}
+                    alt={`${global.brand_name} Logo`}
+                    width={32}
+                    height={32}
+                  />
+                  <span className="brand-name-wrap">
+                    <span className="brand-name">{global.brand_name || "ORIGEMUS"}</span>
+                    <span className="brand-sub mono">DECISION LAB</span>
+                  </span>
+                </>
               )}
-              <span className="brand-name-wrap">
-                <span className="brand-name">{global.brand_name || "ORIGEMUS"}</span>
-                <span className="brand-sub mono">DECISION LAB</span>
-              </span>
             </Link>
 
             <p className="footer-tagline">

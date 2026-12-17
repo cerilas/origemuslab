@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import { OrigemusWordmark } from "@/components/OrigemusLogo";
 
 export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
   const { t } = useLang();
@@ -55,9 +56,10 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: "12px",
           }}
         >
-          <span className="sci-code">ORIGEMUS // ADMIN</span>
+          <OrigemusWordmark width={168} />
           <Link href="/" className="btn btn-sm btn-ghost">
             <ArrowLeft size={13} />
             <span>{t("Site", "Site")}</span>

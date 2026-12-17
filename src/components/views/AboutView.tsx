@@ -3,11 +3,16 @@
 import React from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
+import {
+  OrigemusAnimatedMark,
+  OrigemusLogo,
+  OrigemusMarkStage,
+} from "@/components/OrigemusLogo";
 import { defaultScopeCover } from "@/lib/default-covers";
 import type { AboutSettings } from "@/lib/types";
 
 export function AboutView({ about }: { about: AboutSettings }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
 
   return (
     <>
@@ -53,6 +58,133 @@ export function AboutView({ about }: { about: AboutSettings }) {
           <p className="muted mt-2" style={{ fontSize: "13px" }}>
             {t(about.metrics_hint_en, about.metrics_hint_tr)}
           </p>
+        </div>
+      </section>
+
+      <section id="story" className="page-section">
+        <div className="container">
+          <div className="brand-story-grid">
+            <div>
+              <span
+                className="sci-code"
+                style={{ fontWeight: 700, display: "block", marginBottom: "16px" }}
+              >
+                {t("BEHIND THE MARK", "AMBLEMİN HİKÂYESİ")}
+              </span>
+              <OrigemusAnimatedMark
+                replayLabel={t("Play animation", "Animasyonu oynat")}
+              />
+            </div>
+
+            <div className="brand-story-copy">
+              <h2 className="section-title">
+                {lang === "tr" ? (
+                  <>
+                    Kararın <em>geometrisi</em>
+                  </>
+                ) : (
+                  <>
+                    The <em>geometry</em> of a decision
+                  </>
+                )}
+              </h2>
+              <p>
+                {t(
+                  "In Gaziantep, the first thing you look for when opening a pistachio is the small split in its shell. The eye enters the Origemus mark through a similar opening.",
+                  "Gaziantep’te bir Antep fıstığını açmak için kabuğundaki küçük aralığı bulursunuz. Origemus’un ambleminde de gözün izlediği yol bu açıklıktan başlar."
+                )}
+              </p>
+              <p>
+                {t(
+                  "The outer ring is the first letter of our name and the boundary of the system we study. We left it open because a production line, a wind farm or a transport network responds to information from outside and to decisions made by others.",
+                  "Dış halka, hem Origemus’un ilk harfini hem de incelediğimiz sistemi temsil eder. Halkayı açık bıraktık. Bir üretim hattı, enerji santrali ya da ulaşım ağı, çevresinden gelen bilgiye ve diğer karar vericilerin davranışlarına göre değişir."
+                )}
+              </p>
+              <p>
+                {t(
+                  "The sour-cherry ellipse inside the ring is closed. Time, budget and capacity limit the choices we can make. The pistachio-green seed represents the decision we make within those limits.",
+                  "İçteki vişne rengi elips kapalıdır. Zaman, bütçe ve kapasite hangi seçeneklerin uygulanabilir olduğunu belirler. Fıstık yeşili çekirdek, bu seçenekler arasından verilen karardır."
+                )}
+              </p>
+              <p>
+                {t(
+                  "We placed the seed slightly off centre. The value of a decision depends on what we want to achieve and how others respond. As those conditions change, the best choice can move.",
+                  "Çekirdeği elipsin merkezinden biraz uzağa yerleştirdik. Bir kararın değeri, neyi amaçladığımıza ve başkalarının ne yapacağına bağlıdır. Koşullar değiştiğinde en iyi seçim de değişebilir."
+                )}
+              </p>
+              <div className="brand-motto-line">
+                {t(
+                  "Open Systems. Finite Resources. Better Decisions.",
+                  "Açık Sistemler. Sınırlı Kaynaklar. Daha İyi Kararlar."
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="brand-geometry-stages">
+            <article className="brand-stage-card">
+              <div className="brand-stage-visual">
+                <OrigemusMarkStage stage="ring" size={82} />
+              </div>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "19px" }}>
+                {t("Open ring", "Açık halka")}
+              </h3>
+              <p style={{ margin: 0, fontSize: "15px", color: "var(--text-secondary)" }}>
+                {t(
+                  "Origemus's letter O traces the boundary of the system we study. The lower-left opening leaves room for external information and the influence of other decision-makers.",
+                  "Origemus’un O harfi, incelediğimiz sistemin sınırını çizer. Sol alttaki açıklık, çevreden gelen bilginin ve diğer karar vericilerin etkisine yer bırakır."
+                )}
+              </p>
+            </article>
+
+            <article className="brand-stage-card">
+              <div className="brand-stage-visual">
+                <OrigemusMarkStage stage="ellipse" size={82} />
+              </div>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "19px" }}>
+                {t("Closed ellipse", "Kapalı elips")}
+              </h3>
+              <p style={{ margin: 0, fontSize: "15px", color: "var(--text-secondary)" }}>
+                {t(
+                  "Time, capacity, and budget define the boundary of feasible choices. The tilted ellipse symbolizes the relationship among decision variables.",
+                  "Zaman, kapasite ve bütçe, uygulanabilir seçeneklerin sınırını belirler. Eğik elips, karar değişkenleri arasındaki ilişkiyi simgeler."
+                )}
+              </p>
+            </article>
+
+            <article className="brand-stage-card">
+              <div className="brand-stage-visual">
+                <OrigemusMarkStage stage="seed" size={82} />
+              </div>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "19px" }}>
+                {t("The seed", "Çekirdek")}
+              </h3>
+              <p style={{ margin: 0, fontSize: "15px", color: "var(--text-secondary)" }}>
+                {t(
+                  "The pistachio-green point marks the chosen decision. Its shift off-centre reminds us that when objectives or other players' strategies change, the best choice can shift too.",
+                  "Yeşil nokta, seçilen kararı gösterir. Merkezden kayması, amaç veya diğer oyuncuların stratejileri değiştiğinde en iyi seçimin de değişebileceğini hatırlatır."
+                )}
+              </p>
+            </article>
+          </div>
+
+          <div
+            className="callout-note mt-3"
+            style={{ display: "flex", alignItems: "center", gap: "14px" }}
+          >
+            <OrigemusLogo size={36} />
+            <div>
+              <strong>
+                {t("A detail from Gaziantep", "Gaziantep’ten bir ayrıntı")}
+              </strong>
+              <div style={{ fontSize: "14px" }}>
+                {t(
+                  "The split in a pistachio shell inspired the open outer ring, and the pistachio kernel inspired the green decision point.",
+                  "Fıstık kabuğundaki aralık dış halkaya, fıstığın içi ise yeşil karar noktasına ilham verdi."
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
