@@ -265,6 +265,41 @@ export function SiteSettingsEditor({
           </div>
         </div>
 
+        <div className="sci-card" style={{ display: "grid", gap: "8px" }}>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              cursor: "pointer",
+              fontWeight: 700,
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={globalVal.splash_enabled !== false}
+              onChange={(e) =>
+                setGlobalVal({
+                  ...globalVal,
+                  splash_enabled: e.target.checked,
+                })
+              }
+            />
+            <span>
+              {t(
+                "Show animated Origemus logo splash screen on initial visit",
+                "Site ilk açıldığında animasyonlu Origemus logo karşılama (splash) ekranını göster"
+              )}
+            </span>
+          </label>
+          <p className="muted" style={{ fontSize: "12.5px", margin: 0 }}>
+            {t(
+              "Plays once when visitors enter the site (not repeated between menu clicks, and can be skipped anytime).",
+              "Ziyaretçi siteye girdiğinde bir kez oynar, menü geçişlerinde tekrar etmez ve istenirse anında geçilebilir."
+            )}
+          </p>
+        </div>
+
         <DualInput
           label="Brand Tagline"
           valEn={globalVal.brand_tagline_en}

@@ -326,14 +326,14 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     ],
   },
   highlights: {
-    titleEn: "Highlights & Updates",
-    titleTr: "Gündem & Güncellemeler",
+    titleEn: "News & Highlights",
+    titleTr: "Haberler & Gündem",
     summaryKey: "title_en",
     subKey: "date_iso",
     defaults: {
-      section_slug: "recent",
-      category: "announcement",
-      year: 2026,
+      section_slug: "news",
+      category: "news",
+      year: new Date().getFullYear(),
       date_iso: new Date().toISOString().slice(0, 10),
       date_display: new Date().toISOString().slice(0, 10),
       title_en: "",
@@ -351,52 +351,62 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     fields: [
       {
         key: "section_slug",
-        label: "Section (recent items sync to Homepage Strip)",
+        label: "Section / Bölüm",
         type: "select",
         options: [
-          { value: "recent", label: "Recent (Homepage synced)" },
-          { value: "announcements", label: "Announcements" },
-          { value: "calls", label: "Calls" },
-          { value: "events", label: "Events" },
-          { value: "media", label: "Media" },
+          { value: "news", label: "News / Haberler" },
+          { value: "recent", label: "Recent / Son Gelişmeler" },
+          { value: "announcements", label: "Announcements / Duyurular" },
+          { value: "calls", label: "Calls / Çağrılar" },
+          { value: "events", label: "Events / Etkinlikler" },
+          { value: "media", label: "Media / Medya" },
         ],
       },
       {
         key: "category",
-        label: "Category",
+        label: "Category / Kategori",
         type: "select",
         options: [
-          { value: "output", label: "Output" },
-          { value: "event", label: "Event" },
-          { value: "announcement", label: "Announcement" },
-          { value: "call", label: "Call" },
-          { value: "media", label: "Media" },
+          { value: "news", label: "News / Haber" },
+          { value: "announcement", label: "Announcement / Duyuru" },
+          { value: "output", label: "Output / Çıktı" },
+          { value: "event", label: "Event / Etkinlik" },
+          { value: "call", label: "Call / Çağrı" },
+          { value: "media", label: "Media / Medya" },
         ],
       },
-      { key: "year", label: "Year", type: "number" },
-      { key: "date_iso", label: "Date (YYYY-MM-DD)", type: "text" },
-      { key: "date_display", label: "Display Date / Venue", type: "text" },
-      { key: "cover_image", label: "Cover Image URL / Upload", type: "image" },
+      {
+        key: "is_featured",
+        label: "Featured / Öne Çıkar (Üst Duyuru Bandına & En Üste Sabitle)",
+        type: "checkbox",
+      },
+      { key: "date_iso", label: "Date / Tarih (YYYY-MM-DD)", type: "text" },
+      { key: "year", label: "Year / Yıl", type: "number" },
+      { key: "date_display", label: "Display Date or Location / Gösterilen Tarih veya Yer", type: "text" },
+      { key: "cover_image", label: "Cover Image URL / Görsel Yükle", type: "image" },
       { key: "title_en", label: "Title (EN)", type: "text" },
-      { key: "title_tr", label: "Title (TR)", type: "text" },
-      { key: "summary_en", label: "Summary (EN)", type: "textarea" },
-      { key: "summary_tr", label: "Summary (TR)", type: "textarea" },
-      { key: "authors", label: "Authors (optional)", type: "text" },
-      { key: "tags", label: "Tags (comma-separated)", type: "tags" },
-      { key: "links", label: "Links", type: "links" },
-      { key: "is_featured", label: "Featured", type: "checkbox" },
-      { key: "sort_order", label: "Sort Order", type: "number" },
-      { key: "is_published", label: "Published", type: "checkbox" },
+      { key: "title_tr", label: "Başlık (TR)", type: "text" },
+      { key: "summary_en", label: "News Text / Summary (EN)", type: "textarea" },
+      { key: "summary_tr", label: "Haber Metni / Özet (TR)", type: "textarea" },
+      { key: "authors", label: "Authors or Source / Yazar veya Kaynak (opsiyonel)", type: "text" },
+      { key: "tags", label: "Tags / Etiketler (virgülle ayırın)", type: "tags" },
+      { key: "links", label: "Action Links / Bağlantı Butonları", type: "links" },
+      { key: "sort_order", label: "Sort Order / Sıra", type: "number" },
+      { key: "is_published", label: "Published / Yayında", type: "checkbox" },
     ],
   },
 };
 
 export function CollectionManager({
   collection,
+  fieldOptionsOverride,
+  defaultOverrides,
   onMutate,
   onCountChange,
 }: {
   collection: CollectionKey;
+  fieldOptionsOverride?: Record<string, Array<{ value: string; label: string }>>;
+  defaultOverrides?: Record<string, unknown>;
   onMutate?: () => void;
   onCountChange?: (count: number) => void;
 }) {
@@ -450,7 +460,10 @@ export function CollectionManager({
       setEditing(structuredClone(item));
       setIsNew(false);
     } else {
-      setEditing(structuredClone(schema.defaults));
+      setEditing({
+        ...structuredClone(schema.defaults),
+        ...(defaultOverrides ? structuredClone(defaultOverrides) : {}),
+      });
       setIsNew(true);
     }
     dialogRef.current?.showModal();
@@ -613,7 +626,20 @@ export function CollectionManager({
                   )}
                 </td>
                 <td className="admin-cell-wrap">
-                  {String(item[schema.summaryKey] || "—").slice(0, 140)}
+                  {Boolean(item.is_featured) && (
+                    <span
+                      className="badge badge-accent"
+                      style={{ marginRight: "6px" }}
+                    >
+                      {t("Pinned", "Sabit")}
+                    </span>
+                  )}
+                  {String(
+                    t(
+                      String(item[schema.summaryKey] || ""),
+                      String(item.title_tr || item[schema.summaryKey] || "")
+                    ) || "—"
+                  ).slice(0, 140)}
                 </td>
                 {schema.subKey && (
                   <td className="mono">
@@ -751,17 +777,25 @@ export function CollectionManager({
                 }
 
                 if (field.type === "select") {
+                  const baseOpts =
+                    fieldOptionsOverride?.[field.key] || field.options || [];
+                  const curStr = String(val ?? "");
+                  const hasCur = baseOpts.some((o) => o.value === curStr);
+                  const opts =
+                    curStr && !hasCur
+                      ? [...baseOpts, { value: curStr, label: curStr }]
+                      : baseOpts;
                   return (
                     <div key={field.key} className="field-group">
                       <label className="field-label">{field.label}</label>
                       <select
                         className="select"
-                        value={String(val ?? "")}
+                        value={curStr}
                         onChange={(e) =>
                           updateField(field.key, e.target.value)
                         }
                       >
-                        {field.options?.map((opt) => (
+                        {opts.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>

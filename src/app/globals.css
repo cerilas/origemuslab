@@ -2804,6 +2804,22 @@
     100% { opacity: 1; transform: translateX(0); }
   }
 
+  @keyframes ogSeedHalo {
+    0% { opacity: 0; transform: scale(0.9); }
+    35% { opacity: 0.72; }
+    100% { opacity: 0; transform: scale(2.15); }
+  }
+
+  @keyframes ogSplashMotto {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes ogSplashBar {
+    0% { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+  }
+
   .og-animated-mark-wrap {
     display: flex;
     flex-direction: column;
@@ -2820,30 +2836,166 @@
 
   .og-anim-trace {
     stroke-dasharray: 1;
-    animation: ogTrace 1.08s cubic-bezier(0.44, 0, 0.24, 1) both;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogTrace 1.08s cubic-bezier(0.44, 0, 0.24, 1) both;
+    }
   }
 
   .og-anim-model {
     transform-origin: 50px 50px;
-    animation: ogModel 0.73s 0.68s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogModel 0.73s 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    }
   }
 
   .og-anim-choice {
     transform-origin: 53.8px 46.7px;
-    animation: ogChoice 0.88s 1.13s ease-out both;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogChoice 0.86s 1.04s ease-out both;
+    }
+  }
+
+  .og-anim-halo {
+    opacity: 0;
+    transform-origin: 53.8px 46.7px;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogSeedHalo 0.95s 1.55s ease-out both;
+    }
   }
 
   .og-anim-name {
-    animation: ogName 0.85s 1.56s ease-out both;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogName 0.82s 1.44s ease-out both;
+    }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .og-anim-trace,
-    .og-anim-model,
-    .og-anim-choice,
-    .og-anim-name {
-      animation: none;
+  /* Full-Screen Opening Splash Curtain */
+  html[data-splash="off"] .og-splash {
+    display: none !important;
+  }
+
+  .og-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    padding: max(24px, env(safe-area-inset-top, 0px))
+      max(24px, env(safe-area-inset-right, 0px))
+      max(24px, env(safe-area-inset-bottom, 0px))
+      max(24px, env(safe-area-inset-left, 0px));
+    background-color: var(--bg-base);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--text-primary);
+    cursor: pointer;
+    overflow: hidden;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .og-splash.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    @media (prefers-reduced-motion: no-preference) {
+      transform: scale(1.018);
     }
+  }
+
+  .og-splash-contours {
+    position: absolute;
+    inset: -30%;
+    pointer-events: none;
+    opacity: 0.45;
+    background-image: repeating-radial-gradient(
+      circle at 50% 50%,
+      transparent 0,
+      transparent 22px,
+      color-mix(in srgb, var(--og-ellipse) 14%, transparent) 23px,
+      transparent 24px
+    );
+    mask-image: radial-gradient(circle at 50% 50%, black 12%, transparent 64%);
+  }
+
+  .og-splash-stage {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    inline-size: min(88vw, 390px);
+    text-align: center;
+  }
+
+  .og-splash-logo {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 360px;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .og-splash-motto {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: clamp(12.5px, 2.8vw, 14.5px);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogSplashMotto 0.68s 1.72s ease-out both;
+    }
+  }
+
+  .og-splash-bar {
+    inline-size: min(180px, 56vw);
+    block-size: 2px;
+    border-radius: 999px;
+    background: var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .og-splash-bar-fill {
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--og-ellipse), var(--og-seed));
+    transform-origin: 0 50%;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ogSplashBar 2.45s cubic-bezier(0.32, 0.08, 0.24, 1) both;
+    }
+  }
+
+  .og-splash-skip {
+    position: absolute;
+    inset-block-end: max(22px, env(safe-area-inset-bottom, 0px));
+    inset-inline-end: max(22px, env(safe-area-inset-right, 0px));
+    z-index: 2;
+    padding: 6px 13px;
+    min-block-size: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .og-splash-skip:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
   }
 
   .brand-story-grid {

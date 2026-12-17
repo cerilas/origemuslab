@@ -17,6 +17,7 @@ async function HighlightsContent() {
   return (
     <HighlightsView
       meta={site.pages_meta.highlights}
+      config={site.highlights_config}
       highlights={highlights}
     />
   );

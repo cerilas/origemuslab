@@ -56,6 +56,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${dmSans.variable} ${fraunces.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement,t=localStorage.getItem("origemus_theme"),l=localStorage.getItem("origemus_lang"),s=localStorage.getItem("origemus_splash_disabled");if(t==="dark"||t==="light"){d.setAttribute("data-theme",t);d.setAttribute("data-origemus",t)}if(l==="tr"||l==="en"){d.setAttribute("lang",l)}if(s==="1"){d.setAttribute("data-splash","off")}}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body>
         <LanguageProvider>{children}</LanguageProvider>
       </body>

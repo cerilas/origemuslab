@@ -18,6 +18,7 @@ import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import {
   SEED_ABOUT,
   SEED_GLOBAL,
+  SEED_HIGHLIGHTS_CONFIG,
   SEED_HOME,
   SEED_PAGES_META,
 } from "@/db/seed-data";
@@ -41,6 +42,7 @@ async function AdminLoader() {
           home: SEED_HOME,
           about: SEED_ABOUT,
           pages_meta: SEED_PAGES_META,
+          highlights_config: SEED_HIGHLIGHTS_CONFIG,
           latest_highlight: null,
           last_updated: "",
         }}

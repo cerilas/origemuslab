@@ -19,6 +19,7 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import Antigravity from "@/components/Antigravity";
 import type {
   HighlightItem,
+  HighlightsConfig,
   HomeSettings,
   PersonItem,
   ProjectItem,
@@ -65,12 +66,14 @@ function getDesktopServerSnapshot() {
 
 export function HomeView({
   home,
+  highlightsConfig,
   highlights,
   publications,
   projects,
   people,
 }: {
   home: HomeSettings;
+  highlightsConfig?: HighlightsConfig;
   highlights: HighlightItem[];
   publications: PublicationItem[];
   projects: ProjectItem[];
@@ -163,7 +166,11 @@ export function HomeView({
     },
   };
 
-  const recentHighlights = highlights.slice(0, 3);
+  const homeLimit = Math.max(1, Math.min(8, highlightsConfig?.home_items_limit || 3));
+  const recentHighlights = highlights.slice(0, homeLimit);
+  const categoryLabelMap = new Map(
+    (highlightsConfig?.categories || []).map((c) => [c.slug, c])
+  );
   const recentPubs = publications.slice(0, 3);
   const leadScientist =
     people.find((p) => p.group_slug === "lead") || people[0] || null;
@@ -672,45 +679,62 @@ export function HomeView({
             variants={fadeUp}
           >
             <div className="section-header" style={{ marginBottom: "8px" }}>
-              <span className="sci-code">LATEST HIGHLIGHTS & OUTPUTS</span>
+              <span className="sci-code">
+                {t(
+                  highlightsConfig?.home_box_title_en || "LATEST NEWS & HIGHLIGHTS",
+                  highlightsConfig?.home_box_title_tr || "SON HABERLER & GÜNDEM"
+                )}
+              </span>
               <Link href="/highlights" className="mono" style={{ fontSize: "12px" }}>
-                {t("All highlights →", "Tüm gündem →")}
+                {t(
+                  highlightsConfig?.home_box_link_en || "All highlights →",
+                  highlightsConfig?.home_box_link_tr || "Tüm gündem →"
+                )}
               </Link>
             </div>
 
             <div style={{ display: "grid", gap: "10px" }}>
-              {recentHighlights.map((hl) => (
-                <Link
-                  key={hl.id}
-                  href="/highlights"
-                  className="bento-list-row"
-                >
-                  <div>
-                    <div className="meta-row">
-                      <span className="badge badge-accent">{hl.category}</span>
-                      {hl.date_iso && (
-                        <span className="mono muted" style={{ fontSize: "11px" }}>
-                          {hl.date_iso}
-                        </span>
-                      )}
+              {recentHighlights.map((hl) => {
+                const catDef = categoryLabelMap.get(hl.category);
+                const catText = catDef
+                  ? t(catDef.label_en, catDef.label_tr)
+                  : hl.category;
+                return (
+                  <Link
+                    key={hl.id}
+                    href={`/highlights#hl-${hl.id}`}
+                    className="bento-list-row"
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div className="meta-row">
+                        <span className="badge badge-accent">{catText}</span>
+                        {hl.is_featured && (
+                          <span className="badge">{t("Pinned", "Sabit")}</span>
+                        )}
+                        {(hl.date_display || hl.date_iso) && (
+                          <span className="mono muted" style={{ fontSize: "11px" }}>
+                            {hl.date_iso || hl.date_display}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          color: "var(--text-primary)",
+                          marginTop: "4px",
+                          fontSize: "14px",
+                        }}
+                      >
+                        {t(hl.title_en, hl.title_tr)}
+                      </div>
                     </div>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                        marginTop: "4px",
-                        fontSize: "14px",
-                      }}
-                    >
-                      {t(hl.title_en, hl.title_tr)}
-                    </div>
-                  </div>
-                  <ArrowUpRight
-                    size={15}
-                    style={{ flexShrink: 0, color: "var(--accent)" }}
-                  />
-                </Link>
-              ))}
+                    <ArrowUpRight
+                      size={15}
+                      style={{ flexShrink: 0, color: "var(--accent)" }}
+                    />
+                  </Link>
+                );
+              })}
             </div>
 
             <div

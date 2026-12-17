@@ -2,6 +2,7 @@ import type {
   AboutSettings,
   GlobalSettings,
   HighlightItem,
+  HighlightsConfig,
   HomeSettings,
   ModelLibraryItem,
   PagesMetaSettings,
@@ -21,6 +22,7 @@ export const SEED_GLOBAL: GlobalSettings = {
   footer_copyright_tr:
     "© 2026 Origemus Decision Lab · Açık Sistemler. Sınırlı Kaynaklar. Daha İyi Kararlar.",
   logo_url: "/logo.svg",
+  splash_enabled: true,
   default_lang: "en",
   contact_email: "eroglu.yunus@gmail.com",
   notification_email: "eroglu.yunus@gmail.com",
@@ -439,6 +441,73 @@ export const SEED_PAGES_META: PagesMetaSettings = {
     intro_tr:
       "Araştırma işbirliği, eğitim veya danışmanlık talepleri için e-posta üzerinden veya aşağıdaki formu kullanarak iletişime geçebilirsiniz. Uygunsa kısa bir kapsam özeti paylaşmanız yeterlidir (konu, zaman planı, hedef kitle, kısıtlar).",
   },
+};
+
+export const SEED_HIGHLIGHTS_CONFIG: HighlightsConfig = {
+  kicker_en: "NEWS & ACTIVITY LOG",
+  kicker_tr: "HABERLER & GÜNDEM AKIŞI",
+  banner_enabled: true,
+  banner_label_en: "Latest update",
+  banner_label_tr: "Son duyuru",
+  banner_cta_en: "Open Highlights",
+  banner_cta_tr: "Gündem",
+  home_box_title_en: "LATEST NEWS & HIGHLIGHTS",
+  home_box_title_tr: "SON HABERLER & GÜNDEM",
+  home_box_link_en: "All highlights →",
+  home_box_link_tr: "Tüm gündem →",
+  home_items_limit: 3,
+  sections: [
+    {
+      slug: "news",
+      title_en: "News",
+      title_tr: "Haberler",
+      meta_en: "Latest news & updates",
+      meta_tr: "Güncel haberler",
+    },
+    {
+      slug: "recent",
+      title_en: "Recent",
+      title_tr: "Son Gelişmeler",
+      meta_en: "Selected items",
+      meta_tr: "Seçilmiş kayıtlar",
+    },
+    {
+      slug: "announcements",
+      title_en: "Announcements",
+      title_tr: "Duyurular",
+      meta_en: "Updates",
+      meta_tr: "Güncellemeler",
+    },
+    {
+      slug: "calls",
+      title_en: "Calls",
+      title_tr: "Çağrılar",
+      meta_en: "Collaboration / training",
+      meta_tr: "İşbirliği / eğitim",
+    },
+    {
+      slug: "events",
+      title_en: "Events",
+      title_tr: "Etkinlikler",
+      meta_en: "Public activities",
+      meta_tr: "Kamuya açık faaliyetler",
+    },
+    {
+      slug: "media",
+      title_en: "Media",
+      title_tr: "Medya",
+      meta_en: "Interviews / coverage",
+      meta_tr: "Röportaj / haber",
+    },
+  ],
+  categories: [
+    { slug: "news", label_en: "News", label_tr: "Haber" },
+    { slug: "announcement", label_en: "Announcement", label_tr: "Duyuru" },
+    { slug: "output", label_en: "Output", label_tr: "Çıktı" },
+    { slug: "event", label_en: "Event", label_tr: "Etkinlik" },
+    { slug: "call", label_en: "Call", label_tr: "Çağrı" },
+    { slug: "media", label_en: "Media", label_tr: "Medya" },
+  ],
 };
 
 export const SEED_PROGRAMS: Array<Omit<ResearchProgram, "id" | "cover_image"> & { cover_image?: string }> = [

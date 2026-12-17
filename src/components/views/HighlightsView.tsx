@@ -2,52 +2,78 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Pin } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { defaultHighlightCover } from "@/lib/default-covers";
-import type { HighlightItem, PageMetaBlock } from "@/lib/types";
+import type {
+  HighlightCategoryDef,
+  HighlightItem,
+  HighlightSectionDef,
+  HighlightsConfig,
+  PageMetaBlock,
+} from "@/lib/types";
 
-const SECTION_LABELS: Record<
-  string,
-  { en: string; tr: string; metaEn: string; metaTr: string }
-> = {
-  recent: {
-    en: "Recent",
-    tr: "Son",
-    metaEn: "Selected items",
-    metaTr: "Seçilmiş kayıtlar",
+const DEFAULT_SECTIONS: HighlightSectionDef[] = [
+  {
+    slug: "news",
+    title_en: "News",
+    title_tr: "Haberler",
+    meta_en: "Latest news & updates",
+    meta_tr: "Güncel haberler",
   },
-  announcements: {
-    en: "Announcements",
-    tr: "Duyurular",
-    metaEn: "Updates",
-    metaTr: "Güncellemeler",
+  {
+    slug: "recent",
+    title_en: "Recent",
+    title_tr: "Son Gelişmeler",
+    meta_en: "Selected items",
+    meta_tr: "Seçilmiş kayıtlar",
   },
-  calls: {
-    en: "Calls",
-    tr: "Çağrılar",
-    metaEn: "Collaboration / training",
-    metaTr: "İşbirliği / eğitim",
+  {
+    slug: "announcements",
+    title_en: "Announcements",
+    title_tr: "Duyurular",
+    meta_en: "Updates",
+    meta_tr: "Güncellemeler",
   },
-  events: {
-    en: "Events",
-    tr: "Etkinlikler",
-    metaEn: "Public activities",
-    metaTr: "Kamuya açık faaliyetler",
+  {
+    slug: "calls",
+    title_en: "Calls",
+    title_tr: "Çağrılar",
+    meta_en: "Collaboration / training",
+    meta_tr: "İşbirliği / eğitim",
   },
-  media: {
-    en: "Media",
-    tr: "Medya",
-    metaEn: "Interviews / coverage",
-    metaTr: "Röportaj / haber",
+  {
+    slug: "events",
+    title_en: "Events",
+    title_tr: "Etkinlikler",
+    meta_en: "Public activities",
+    meta_tr: "Kamuya açık faaliyetler",
   },
-};
+  {
+    slug: "media",
+    title_en: "Media",
+    title_tr: "Medya",
+    meta_en: "Interviews / coverage",
+    meta_tr: "Röportaj / haber",
+  },
+];
+
+const DEFAULT_CATEGORIES: HighlightCategoryDef[] = [
+  { slug: "news", label_en: "News", label_tr: "Haber" },
+  { slug: "announcement", label_en: "Announcement", label_tr: "Duyuru" },
+  { slug: "output", label_en: "Output", label_tr: "Çıktı" },
+  { slug: "event", label_en: "Event", label_tr: "Etkinlik" },
+  { slug: "call", label_en: "Call", label_tr: "Çağrı" },
+  { slug: "media", label_en: "Media", label_tr: "Medya" },
+];
 
 export function HighlightsView({
   meta,
+  config,
   highlights,
 }: {
   meta: PageMetaBlock;
+  config?: HighlightsConfig;
   highlights: HighlightItem[];
 }) {
   const { t } = useLang();
@@ -55,9 +81,40 @@ export function HighlightsView({
   const [category, setCategory] = useState("all");
   const [year, setYear] = useState("all");
 
+  const configuredSections =
+    config?.sections && config.sections.length > 0
+      ? config.sections
+      : DEFAULT_SECTIONS;
+
+  const categoryDefs = useMemo(() => {
+    const base =
+      config?.categories && config.categories.length > 0
+        ? [...config.categories]
+        : [...DEFAULT_CATEGORIES];
+    const seen = new Set(base.map((c) => c.slug));
+    for (const h of highlights) {
+      if (h.category && !seen.has(h.category)) {
+        seen.add(h.category);
+        base.push({
+          slug: h.category,
+          label_en: h.category,
+          label_tr: h.category,
+        });
+      }
+    }
+    return base;
+  }, [config, highlights]);
+
+  const categoryMap = useMemo(
+    () => new Map(categoryDefs.map((c) => [c.slug, c])),
+    [categoryDefs]
+  );
+
   const years = useMemo(() => {
     const s = new Set<number>();
-    highlights.forEach((h) => s.add(h.year));
+    highlights.forEach((h) => {
+      if (h.year) s.add(h.year);
+    });
     return Array.from(s).sort((a, b) => b - a);
   }, [highlights]);
 
@@ -73,6 +130,8 @@ export function HighlightsView({
         h.summary_en,
         h.summary_tr,
         h.authors,
+        h.date_display,
+        h.date_iso,
         ...(h.tags || []),
       ]
         .join(" ")
@@ -82,12 +141,14 @@ export function HighlightsView({
   }, [highlights, search, category, year]);
 
   const sections = useMemo(() => {
-    const order = ["recent", "announcements", "calls", "events", "media"];
+    const order = configuredSections.map((s) => s.slug);
+    const secLookup = new Map(configuredSections.map((s) => [s.slug, s]));
     const map = new Map<string, HighlightItem[]>();
     for (const h of filtered) {
-      const list = map.get(h.section_slug) || [];
+      const slug = h.section_slug || "recent";
+      const list = map.get(slug) || [];
       list.push(h);
-      map.set(h.section_slug, list);
+      map.set(slug, list);
     }
     const keys = Array.from(map.keys()).sort((a, b) => {
       const ia = order.indexOf(a);
@@ -97,25 +158,47 @@ export function HighlightsView({
       if (ib === -1) return -1;
       return ia - ib;
     });
-    return keys.map((k) => ({
-      slug: k,
-      items: map.get(k) || [],
-      info: SECTION_LABELS[k] || {
-        en: k,
-        tr: k,
-        metaEn: "Records",
-        metaTr: "Kayıtlar",
-      },
-    }));
-  }, [filtered]);
+    return keys.map((k) => {
+      const def = secLookup.get(k);
+      return {
+        slug: k,
+        items: map.get(k) || [],
+        info: def || {
+          slug: k,
+          title_en: k,
+          title_tr: k,
+          meta_en: "Records",
+          meta_tr: "Kayıtlar",
+        },
+      };
+    });
+  }, [filtered, configuredSections]);
+
+  const kickerText = t(
+    config?.kicker_en || "NEWS & ACTIVITY LOG",
+    config?.kicker_tr || "HABERLER & GÜNDEM AKIŞI"
+  );
 
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <div className="kicker">CURATED ACTIVITY LOG</div>
+          {kickerText && <div className="kicker">{kickerText}</div>}
           <h1 className="page-title">{t(meta.title_en, meta.title_tr)}</h1>
           <p className="lead-text">{t(meta.intro_en, meta.intro_tr)}</p>
+
+          {sections.length > 1 && (
+            <div className="chip-nav">
+              {sections.map((sec) => (
+                <a key={sec.slug} href={`#${sec.slug}`} className="chip">
+                  <span>{t(sec.info.title_en, sec.info.title_tr)}</span>
+                  <span className="mono muted" style={{ fontSize: "11px" }}>
+                    {sec.items.length}
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
 
           <search>
             <form
@@ -133,7 +216,10 @@ export function HighlightsView({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t("Search highlights...", "Gündemde ara...")}
+                  placeholder={t(
+                    "Search news & highlights...",
+                    "Haber ve gündemde ara..."
+                  )}
                 />
               </div>
 
@@ -148,13 +234,11 @@ export function HighlightsView({
                   onChange={(e) => setCategory(e.target.value)}
                 >
                   <option value="all">{t("All categories", "Tümü")}</option>
-                  <option value="announcement">
-                    {t("Announcement", "Duyuru")}
-                  </option>
-                  <option value="event">{t("Event", "Etkinlik")}</option>
-                  <option value="media">{t("Media", "Medya")}</option>
-                  <option value="output">{t("Output", "Çıktı")}</option>
-                  <option value="call">{t("Call", "Çağrı")}</option>
+                  {categoryDefs.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {t(cat.label_en, cat.label_tr)}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -204,8 +288,8 @@ export function HighlightsView({
           <div className="container">
             <div className="callout-note">
               {t(
-                "No highlights match your filters.",
-                "Filtrelere uyan kayıt bulunamadı."
+                "No news or highlights match your filters.",
+                "Filtrelere uyan haber veya gündem kaydı bulunamadı."
               )}
             </div>
           </div>
@@ -216,10 +300,10 @@ export function HighlightsView({
             <div className="container">
               <div className="section-header">
                 <h2 className="section-title">
-                  {t(sec.info.en, sec.info.tr)}
+                  {t(sec.info.title_en, sec.info.title_tr)}
                 </h2>
                 <span className="section-meta">
-                  {t(sec.info.metaEn, sec.info.metaTr)}
+                  {t(sec.info.meta_en, sec.info.meta_tr)}
                 </span>
               </div>
 
@@ -228,8 +312,16 @@ export function HighlightsView({
                   const cover =
                     item.cover_image ||
                     defaultHighlightCover(item.category, item.title_en);
+                  const catDef = categoryMap.get(item.category);
+                  const catLabel = catDef
+                    ? t(catDef.label_en, catDef.label_tr)
+                    : item.category;
                   return (
-                    <article key={item.id} className="sci-card cover-card">
+                    <article
+                      key={item.id}
+                      id={`hl-${item.id}`}
+                      className="sci-card cover-card"
+                    >
                       <div className="cover-media">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -237,12 +329,18 @@ export function HighlightsView({
                           alt={t(item.title_en, item.title_tr)}
                         />
                         <span className="cover-badge-overlay">
-                          {item.category.toUpperCase()}
+                          {catLabel.toUpperCase()}
                         </span>
                       </div>
 
                       <div className="cover-body">
                         <div className="meta-row">
+                          {item.is_featured && (
+                            <span className="badge badge-accent">
+                              <Pin size={11} aria-hidden="true" />
+                              <span>{t("Featured", "Öne Çıkan")}</span>
+                            </span>
+                          )}
                           {(item.date_iso || item.date_display) && (
                             <span className="badge">
                               {item.date_display || item.date_iso}
@@ -254,7 +352,9 @@ export function HighlightsView({
                         </div>
 
                         <h3>{t(item.title_en, item.title_tr)}</h3>
-                        <p>{t(item.summary_en, item.summary_tr)}</p>
+                        <p style={{ whiteSpace: "pre-line" }}>
+                          {t(item.summary_en, item.summary_tr)}
+                        </p>
 
                         {item.tags?.length > 0 && (
                           <div className="meta-row">

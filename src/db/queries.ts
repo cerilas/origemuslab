@@ -4,6 +4,7 @@ import { ensureDbReady } from "./init";
 import {
   SEED_ABOUT,
   SEED_GLOBAL,
+  SEED_HIGHLIGHTS_CONFIG,
   SEED_HOME,
   SEED_PAGES_META,
 } from "./seed-data";
@@ -13,6 +14,7 @@ import type {
   FullSiteData,
   GlobalSettings,
   HighlightItem,
+  HighlightsConfig,
   HomeSettings,
   MediaAssetMeta,
   ModelLibraryItem,
@@ -23,6 +25,29 @@ import type {
   ResearchProgram,
   TrainingItem,
 } from "@/lib/types";
+
+function formatIstanbulDate(input: Date | string): string | null {
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+export async function touchSiteLastUpdated(): Promise<void> {
+  await ensureDbReady();
+  const nowIso = new Date().toISOString();
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ('site_meta_touch', $1::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE
+     SET value = EXCLUDED.value, updated_at = NOW()`,
+    [JSON.stringify({ updated_at: nowIso })]
+  );
+}
 
 export async function getSiteSettings(): Promise<FullSiteData> {
   await ensureDbReady();
@@ -71,27 +96,82 @@ export async function getSiteSettings(): Promise<FullSiteData> {
     ...SEED_PAGES_META,
     ...((map.get("pages_meta") as Partial<PagesMetaSettings>) || {}),
   };
+  const rawHlCfg =
+    (map.get("highlights_config") as Partial<HighlightsConfig>) || {};
+  const highlightsConfig: HighlightsConfig = {
+    ...SEED_HIGHLIGHTS_CONFIG,
+    ...rawHlCfg,
+    sections:
+      Array.isArray(rawHlCfg.sections) && rawHlCfg.sections.length > 0
+        ? rawHlCfg.sections
+        : SEED_HIGHLIGHTS_CONFIG.sections,
+    categories:
+      Array.isArray(rawHlCfg.categories) && rawHlCfg.categories.length > 0
+        ? rawHlCfg.categories
+        : SEED_HIGHLIGHTS_CONFIG.categories,
+  };
 
-  const latestRes = await query<HighlightItem>(
-    `SELECT * FROM highlights
-     WHERE is_published = TRUE AND section_slug = 'recent'
-     ORDER BY (date_iso ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') DESC, date_iso DESC, sort_order ASC, id DESC
-     LIMIT 1`
-  );
+  const [latestRes, maxUpdatedRes] = await Promise.all([
+    query<HighlightItem>(
+      `SELECT * FROM highlights
+       WHERE is_published = TRUE
+       ORDER BY is_featured DESC,
+                (date_iso ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') DESC,
+                date_iso DESC,
+                updated_at DESC,
+                sort_order ASC,
+                id DESC
+       LIMIT 1`
+    ),
+    query<{ max_ts: Date | string | null }>(
+      `SELECT MAX(ts) AS max_ts FROM (
+         SELECT MAX(updated_at) AS ts FROM site_settings
+         UNION ALL SELECT MAX(updated_at) FROM research_programs
+         UNION ALL SELECT MAX(updated_at) FROM projects
+         UNION ALL SELECT MAX(updated_at) FROM model_library_items
+         UNION ALL SELECT MAX(updated_at) FROM publications
+         UNION ALL SELECT MAX(updated_at) FROM people
+         UNION ALL SELECT MAX(updated_at) FROM training_items
+         UNION ALL SELECT MAX(updated_at) FROM highlights
+         UNION ALL SELECT MAX(created_at) FROM media_assets
+       ) AS all_updates`
+    ),
+  ]);
   const latest = latestRes.rows[0] ?? null;
+
+  const dbDateIso = maxUpdatedRes.rows[0]?.max_ts
+    ? formatIstanbulDate(maxUpdatedRes.rows[0].max_ts)
+    : null;
+  const hlDateIso =
+    latest?.date_iso && /^\d{4}-\d{2}-\d{2}$/.test(latest.date_iso)
+      ? latest.date_iso
+      : null;
+
+  let lastUpdated =
+    formatIstanbulDate(new Date()) || "2026-12-17";
+  if (dbDateIso && hlDateIso) {
+    lastUpdated = dbDateIso >= hlDateIso ? dbDateIso : hlDateIso;
+  } else if (dbDateIso) {
+    lastUpdated = dbDateIso;
+  } else if (hlDateIso) {
+    lastUpdated = hlDateIso;
+  }
 
   return {
     global: globalSettings,
     home: homeSettings,
     about: aboutSettings,
     pages_meta: pagesMeta,
+    highlights_config: highlightsConfig,
     latest_highlight: latest,
-    last_updated: latest?.date_iso || "2025-12-31",
+    last_updated: lastUpdated,
   };
 }
 
 export async function getSiteShellData(): Promise<{
   global: GlobalSettings;
+  highlights_config: HighlightsConfig;
+  highlights_nav: { en: string; tr: string };
   latest_highlight: HighlightItem | null;
   last_updated: string;
 }> {
@@ -99,6 +179,11 @@ export async function getSiteShellData(): Promise<{
   const data = await getSiteSettings();
   return {
     global: data.global,
+    highlights_config: data.highlights_config,
+    highlights_nav: {
+      en: data.pages_meta.highlights?.title_en || "Highlights",
+      tr: data.pages_meta.highlights?.title_tr || "Gündem",
+    },
     latest_highlight: data.latest_highlight,
     last_updated: data.last_updated,
   };
@@ -174,7 +259,13 @@ export async function getHighlights(includeUnpublished = false): Promise<Highlig
   await ensureDbReady();
   const where = includeUnpublished ? "" : "WHERE is_published = TRUE";
   const { rows } = await query<HighlightItem>(
-    `SELECT * FROM highlights ${where} ORDER BY sort_order ASC, date_iso DESC, id DESC`
+    `SELECT * FROM highlights ${where}
+     ORDER BY is_featured DESC,
+              (date_iso ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') DESC,
+              date_iso DESC,
+              year DESC,
+              sort_order ASC,
+              id DESC`
   );
   return rows;
 }

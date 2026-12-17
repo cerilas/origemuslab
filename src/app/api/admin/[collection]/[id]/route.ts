@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import {
   deleteCollectionItem,
@@ -28,6 +29,7 @@ export async function PUT(
     if (!updated) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
+    revalidatePath("/", "layout");
     return NextResponse.json({ item: updated });
   } catch (error) {
     console.error(`PUT /api/admin/${collection}/${id} error:`, error);
@@ -59,6 +61,7 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
+    revalidatePath("/", "layout");
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(`DELETE /api/admin/${collection}/${id} error:`, error);

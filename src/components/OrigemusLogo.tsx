@@ -177,6 +177,96 @@ export function OrigemusMarkStage({
 }
 
 /**
+ * Shared animated vector mark SVG used by both the inline story showcase and the opening splash screen.
+ */
+export function OrigemusRevealSvg({
+  maskId,
+  className = "og-animated-mark-svg",
+  showSeedHalo = false,
+}: {
+  maskId: string;
+  className?: string;
+  showSeedHalo?: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 402 100"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Origemus Decision Lab"
+      className={className}
+    >
+      <defs>
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="-1"
+          y="-1"
+          width="102"
+          height="102"
+        >
+          <path
+            className="og-anim-trace"
+            d="M10.574 68.383 A43.5 43.5 0 1 1 31.617 89.426"
+            fill="none"
+            stroke="white"
+            strokeWidth="20"
+            pathLength="1"
+          />
+        </mask>
+      </defs>
+      <path
+        mask={`url(#${maskId})`}
+        fill="var(--text-primary)"
+        d={RING_PATH}
+      />
+      <ellipse
+        className="og-anim-model"
+        rx="30.5"
+        ry="22.5"
+        cx="50"
+        cy="50"
+        transform="rotate(-41 50 50)"
+        fill="var(--og-ellipse)"
+      />
+      {showSeedHalo && (
+        <circle
+          className="og-anim-halo"
+          cx="53.8"
+          cy="46.7"
+          r="11.8"
+          fill="none"
+          stroke="var(--og-seed)"
+          strokeWidth="2"
+        />
+      )}
+      <circle
+        className="og-anim-choice"
+        cx="53.8"
+        cy="46.7"
+        r="11.8"
+        fill="var(--og-seed)"
+      />
+      <g className="og-anim-name">
+        {WORDMARK_ORIGEMUS_PATHS.map((p, idx) => (
+          <path
+            key={idx}
+            fill="var(--text-primary)"
+            transform={p.tx}
+            d={p.d}
+          />
+        ))}
+        <path
+          fill="var(--accent)"
+          transform="translate(115 0)"
+          d={DECISION_LAB_PATH}
+        />
+      </g>
+    </svg>
+  );
+}
+
+/**
  * Official 3.5-second signature mark reveal animation with replay button (honors prefers-reduced-motion).
  */
 export function OrigemusAnimatedMark({
@@ -196,70 +286,7 @@ export function OrigemusAnimatedMark({
 
   return (
     <div className="og-animated-mark-wrap">
-      <svg
-        key={playKey}
-        viewBox="0 0 402 100"
-        xmlns="http://www.w3.org/2000/svg"
-        role="img"
-        aria-label="Origemus Decision Lab"
-        className="og-animated-mark-svg"
-      >
-        <defs>
-          <mask
-            id={maskId}
-            maskUnits="userSpaceOnUse"
-            x="-1"
-            y="-1"
-            width="102"
-            height="102"
-          >
-            <path
-              className="og-anim-trace"
-              d="M10.574 68.383 A43.5 43.5 0 1 1 31.617 89.426"
-              fill="none"
-              stroke="white"
-              strokeWidth="20"
-              pathLength="1"
-            />
-          </mask>
-        </defs>
-        <path
-          mask={`url(#${maskId})`}
-          fill="var(--text-primary)"
-          d={RING_PATH}
-        />
-        <ellipse
-          className="og-anim-model"
-          rx="30.5"
-          ry="22.5"
-          cx="50"
-          cy="50"
-          transform="rotate(-41 50 50)"
-          fill="var(--og-ellipse)"
-        />
-        <circle
-          className="og-anim-choice"
-          cx="53.8"
-          cy="46.7"
-          r="11.8"
-          fill="var(--og-seed)"
-        />
-        <g className="og-anim-name">
-          {WORDMARK_ORIGEMUS_PATHS.map((p, idx) => (
-            <path
-              key={idx}
-              fill="var(--text-primary)"
-              transform={p.tx}
-              d={p.d}
-            />
-          ))}
-          <path
-            fill="var(--accent)"
-            transform="translate(115 0)"
-            d={DECISION_LAB_PATH}
-          />
-        </g>
-      </svg>
+      <OrigemusRevealSvg key={playKey} maskId={maskId} />
 
       {!reducedMotion && (
         <button

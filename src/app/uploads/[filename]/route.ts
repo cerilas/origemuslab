@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
+import { touchSiteLastUpdated } from "@/db/queries";
 import { deleteUploadedFile, readUploadedFile } from "@/lib/uploads";
 
 export async function GET(
@@ -36,5 +38,7 @@ export async function DELETE(
   if (!ok) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
+  await touchSiteLastUpdated().catch(() => {});
+  revalidatePath("/", "layout");
   return NextResponse.json({ ok: true });
 }

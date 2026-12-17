@@ -16,6 +16,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { OrigemusLogo } from "@/components/OrigemusLogo";
 import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
+import { HighlightsManager } from "./HighlightsManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
 import { InboxManager, MediaManager, SecurityManager } from "./MediaAndInbox";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
@@ -95,6 +96,18 @@ export function AdminDashboard({
     setAuthenticated(false);
   };
 
+  const refreshSiteData = async () => {
+    try {
+      const res = await fetch("/api/site");
+      if (res.ok) {
+        const fresh = (await res.json()) as FullSiteData;
+        setSiteData(fresh);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const tabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
     { id: "overview", en: "Overview", tr: "Genel Bakış" },
     { id: "analytics", en: "Statistics", tr: "İstatistikler" },
@@ -135,8 +148,8 @@ export function AdminDashboard({
     },
     {
       id: "highlights",
-      en: "Highlights",
-      tr: "Gündem",
+      en: "News & Highlights",
+      tr: "Haberler & Gündem",
       badge: counts.highlights,
     },
     { id: "media", en: "Media Library", tr: "Medya Kütüphanesi" },
@@ -455,10 +468,16 @@ export function AdminDashboard({
               </div>
 
               <div className="callout-note mt-3">
-                <strong>{t("Quick tip:", "İpucu:")}</strong>{" "}
+                <div style={{ marginBottom: "6px" }}>
+                  <strong>
+                    {t("Footer 'Last updated' date:", "Alt bilgi 'Son güncelleme' tarihi:")}
+                  </strong>{" "}
+                  <span className="badge badge-accent">{siteData.last_updated}</span>
+                </div>
+                <strong>{t("Live sync:", "Canlı senkronizasyon:")}</strong>{" "}
                 {t(
-                  "Adding or updating a Highlight in the 'recent' section automatically updates the homepage announcement strip and the footer 'Last updated' date.",
-                  "'Recent' bölümüne yeni bir Gündem kaydı eklediğinizde ana sayfadaki duyuru şeridi ve alt bilgideki 'Son güncelleme' tarihi otomatik olarak güncellenir."
+                  "Every edit, new record, deletion, or uploaded file automatically updates the site footer's 'Last updated' date. Posts added under 'News & Highlights' immediately update the Highlights page, the homepage news box, and the top announcement strip.",
+                  "Yönetim panelinde yaptığınız her kayıt, düzenleme, silme veya dosya yükleme işlemi sitenin en altındaki 'Son güncelleme' tarihini otomatik olarak yeniler. 'Haberler & Gündem' sekmesine eklediğiniz içerikler ise anında Gündem sayfasını, ana sayfadaki haber kutusunu ve üst duyuru bandını günceller."
                 )}
               </div>
             </div>
@@ -483,18 +502,29 @@ export function AdminDashboard({
             activeTab === "models" ||
             activeTab === "publications" ||
             activeTab === "people" ||
-            activeTab === "training" ||
-            activeTab === "highlights") && (
+            activeTab === "training") && (
             <CollectionManager
               key={activeTab}
               collection={activeTab}
+              onMutate={refreshSiteData}
               onCountChange={(n) =>
                 setCounts((prev) => ({ ...prev, [activeTab]: n }))
               }
             />
           )}
 
-          {activeTab === "media" && <MediaManager />}
+          {activeTab === "highlights" && (
+            <HighlightsManager
+              siteData={siteData}
+              onSiteSaved={(next) => setSiteData(next)}
+              onMutate={refreshSiteData}
+              onCountChange={(n) =>
+                setCounts((prev) => ({ ...prev, highlights: n }))
+              }
+            />
+          )}
+
+          {activeTab === "media" && <MediaManager onMutate={refreshSiteData} />}
 
           {activeTab === "inbox" && (
             <InboxManager

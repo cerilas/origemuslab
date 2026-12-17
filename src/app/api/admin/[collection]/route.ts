@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import {
   createCollectionItem,
@@ -45,6 +46,7 @@ export async function POST(
   try {
     const payload = (await request.json()) as Record<string, unknown>;
     const created = await createCollectionItem(collection, payload);
+    revalidatePath("/", "layout");
     return NextResponse.json({ item: created }, { status: 201 });
   } catch (error) {
     console.error(`POST /api/admin/${collection} error:`, error);

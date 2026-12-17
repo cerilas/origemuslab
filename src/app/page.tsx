@@ -22,6 +22,7 @@ async function HomeContent() {
   return (
     <HomeView
       home={data.home}
+      highlightsConfig={data.highlights_config}
       highlights={highlights}
       publications={publications}
       projects={projects}

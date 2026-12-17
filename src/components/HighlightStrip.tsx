@@ -1,55 +1,80 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight, X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
-import type { HighlightItem } from "@/lib/types";
+import type { HighlightItem, HighlightsConfig } from "@/lib/types";
 
-const DISMISS_KEY = "origemus_highlight_dismissed_v2";
+const STRIP_EVENT = "origemus-hl-strip-change";
+
+function subscribeStrip(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(STRIP_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(STRIP_EVENT, callback);
+  };
+}
+
+function readDismissed(storageKey: string): boolean {
+  if (!storageKey) return false;
+  try {
+    return localStorage.getItem(storageKey) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function HighlightStrip({
   latest,
+  config,
 }: {
   latest: HighlightItem | null;
+  config?: HighlightsConfig;
 }) {
   const { t } = useLang();
-  const [dismissed, setDismissed] = useState(false);
 
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      try {
-        if (localStorage.getItem(DISMISS_KEY) === "1") {
-          setDismissed(true);
-        }
-      } catch {
-        // ignore
-      }
-    });
-    return () => window.cancelAnimationFrame(id);
-  }, []);
+  const dismissKey = latest
+    ? `origemus_hl_dismissed_${latest.id}_${latest.date_iso}_${latest.title_en.slice(0, 24)}`
+    : "";
+
+  const dismissed = useSyncExternalStore(
+    subscribeStrip,
+    () => readDismissed(dismissKey),
+    () => false
+  );
 
   const handleDismiss = useCallback(() => {
-    setDismissed(true);
+    if (!dismissKey) return;
     try {
-      localStorage.setItem(DISMISS_KEY, "1");
+      localStorage.setItem(dismissKey, "1");
+      window.dispatchEvent(new Event(STRIP_EVENT));
     } catch {
       // ignore
     }
-  }, []);
+  }, [dismissKey]);
 
+  if (config && config.banner_enabled === false) return null;
   if (dismissed || !latest) return null;
 
   const title = t(latest.title_en, latest.title_tr);
-  const dateStr = latest.date_iso ? ` (${latest.date_iso})` : "";
+  const dateLabel = latest.date_display || latest.date_iso;
+  const dateStr = dateLabel ? ` (${dateLabel})` : "";
+  const badgeText = t(
+    config?.banner_label_en || "Latest update",
+    config?.banner_label_tr || "Son duyuru"
+  );
+  const ctaText = t(
+    config?.banner_cta_en || "Open Highlights",
+    config?.banner_cta_tr || "Gündem"
+  );
 
   return (
     <section className="highlight-strip" aria-label="Latest Highlight">
       <div className="container highlight-inner">
         <p className="highlight-text">
-          <span className="hl-mono">
-            {t("Latest update", "Son güncelleme")}
-          </span>
+          <span className="hl-mono">{badgeText}</span>
           <span>
             {title}
             {dateStr}
@@ -57,8 +82,8 @@ export function HighlightStrip({
         </p>
 
         <div className="hl-actions">
-          <Link className="hl-link" href="/highlights">
-            <span>{t("Open Highlights", "Gündem")}</span>
+          <Link className="hl-link" href={`/highlights#hl-${latest.id}`}>
+            <span>{ctaText}</span>
             <ArrowRight size={13} />
           </Link>
           <button

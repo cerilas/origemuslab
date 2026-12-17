@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
+import { touchSiteLastUpdated } from "@/db/queries";
 import {
   getUploadDir,
   listUploadedFiles,
@@ -67,6 +69,8 @@ export async function POST(request: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const saved = saveUploadedFile(file.name, file.type, buffer);
+    await touchSiteLastUpdated().catch(() => {});
+    revalidatePath("/", "layout");
 
     return NextResponse.json(
       {

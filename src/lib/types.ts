@@ -15,6 +15,7 @@ export interface GlobalSettings {
   footer_copyright_en: string;
   footer_copyright_tr: string;
   logo_url: string;
+  splash_enabled?: boolean;
   default_lang: Lang;
   contact_email: string;
   notification_email?: string;
@@ -292,11 +293,43 @@ export interface ContactMessage {
   created_at: string;
 }
 
+export interface HighlightSectionDef {
+  slug: string;
+  title_en: string;
+  title_tr: string;
+  meta_en: string;
+  meta_tr: string;
+}
+
+export interface HighlightCategoryDef {
+  slug: string;
+  label_en: string;
+  label_tr: string;
+}
+
+export interface HighlightsConfig {
+  kicker_en: string;
+  kicker_tr: string;
+  banner_enabled: boolean;
+  banner_label_en: string;
+  banner_label_tr: string;
+  banner_cta_en: string;
+  banner_cta_tr: string;
+  home_box_title_en: string;
+  home_box_title_tr: string;
+  home_box_link_en: string;
+  home_box_link_tr: string;
+  home_items_limit: number;
+  sections: HighlightSectionDef[];
+  categories: HighlightCategoryDef[];
+}
+
 export interface FullSiteData {
   global: GlobalSettings;
   home: HomeSettings;
   about: AboutSettings;
   pages_meta: PagesMetaSettings;
+  highlights_config: HighlightsConfig;
   latest_highlight: HighlightItem | null;
   last_updated: string;
 }

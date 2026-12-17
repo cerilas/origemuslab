@@ -13,7 +13,7 @@ interface UploadedAsset {
   created_at: string;
 }
 
-export function MediaManager() {
+export function MediaManager({ onMutate }: { onMutate?: () => void }) {
   const { t } = useLang();
   const [items, setItems] = useState<UploadedAsset[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -60,6 +60,7 @@ export function MediaManager() {
       } else {
         setMsg(t("File uploaded successfully.", "Dosya başarıyla yüklendi."));
         await refreshMedia();
+        onMutate?.();
       }
     } finally {
       setUploading(false);
@@ -71,7 +72,10 @@ export function MediaManager() {
     const res = await fetch(`/uploads/${encodeURIComponent(filename)}`, {
       method: "DELETE",
     });
-    if (res.ok) await refreshMedia();
+    if (res.ok) {
+      await refreshMedia();
+      onMutate?.();
+    }
   };
 
   const copyUrl = async (url: string) => {

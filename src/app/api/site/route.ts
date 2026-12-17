@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
+import { revalidatePath } from "next/cache";
 import { query } from "@/db/client";
 import { ensureDbReady } from "@/db/init";
-import { getSiteSettings } from "@/db/queries";
+import { getSiteSettings, touchSiteLastUpdated } from "@/db/queries";
 import { getAdminSession } from "@/lib/auth";
 
-const ALLOWED_KEYS = new Set(["global", "home", "about", "pages_meta"]);
+const ALLOWED_KEYS = new Set([
+  "global",
+  "home",
+  "about",
+  "pages_meta",
+  "highlights_config",
+]);
 
 export async function GET() {
   await connection();
@@ -59,6 +66,9 @@ export async function PUT(request: NextRequest) {
        SET value = EXCLUDED.value, updated_at = NOW()`,
       [body.key, JSON.stringify(body.value)]
     );
+
+    await touchSiteLastUpdated();
+    revalidatePath("/", "layout");
 
     const updated = await getSiteSettings();
     return NextResponse.json(updated);

@@ -124,7 +124,13 @@ const MOBILE_GROUPS: Array<{
   },
 ];
 
-export function SiteHeader({ global }: { global: GlobalSettings }) {
+export function SiteHeader({
+  global,
+  highlightsNav,
+}: {
+  global: GlobalSettings;
+  highlightsNav?: { en: string; tr: string };
+}) {
   const pathname = usePathname();
   const { lang, setLang, theme, toggleTheme, t } = useLang();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -430,7 +436,9 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
                             <span className="mega-icon">{item.icon}</span>
                             <span>
                               <strong className="mega-title">
-                                {t(item.en, item.tr)}
+                                {item.href === "/highlights" && highlightsNav
+                                  ? t(highlightsNav.en, highlightsNav.tr)
+                                  : t(item.en, item.tr)}
                               </strong>
                               <span className="mega-desc">
                                 {t(item.descEn, item.descTr)}
@@ -592,7 +600,9 @@ export function SiteHeader({ global }: { global: GlobalSettings }) {
                               aria-current={isCurrent ? "page" : undefined}
                               onClick={() => setMobileOpen(false)}
                             >
-                              {t(item.en, item.tr)}
+                              {item.href === "/highlights" && highlightsNav
+                                ? t(highlightsNav.en, highlightsNav.tr)
+                                : t(item.en, item.tr)}
                             </Link>
                           </li>
                         );

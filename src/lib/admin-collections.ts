@@ -1,5 +1,6 @@
 import { query } from "@/db/client";
 import { ensureDbReady } from "@/db/init";
+import { touchSiteLastUpdated } from "@/db/queries";
 
 export type CollectionKey =
   | "programs"
@@ -147,7 +148,8 @@ export const COLLECTION_CONFIGS: Record<CollectionKey, CollectionConfig> = {
   },
   highlights: {
     table: "highlights",
-    orderBy: "sort_order ASC, date_iso DESC, id DESC",
+    orderBy:
+      "is_featured DESC, (date_iso ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') DESC, date_iso DESC, year DESC, sort_order ASC, id DESC",
     columns: [
       { name: "section_slug", type: "string", defaultValue: "recent" },
       { name: "category", type: "string", defaultValue: "announcement" },
@@ -216,6 +218,7 @@ export async function createCollectionItem(
     `INSERT INTO ${cfg.table} (${colNames}) VALUES (${placeholders}) RETURNING *`,
     values
   );
+  await touchSiteLastUpdated();
   return rows[0];
 }
 
@@ -241,6 +244,9 @@ export async function updateCollectionItem(
     `UPDATE ${cfg.table} SET ${assignments.join(", ")} WHERE id = $${cols.length + 1} RETURNING *`,
     values
   );
+  if (rows[0]) {
+    await touchSiteLastUpdated();
+  }
   return rows[0] ?? null;
 }
 
@@ -250,5 +256,9 @@ export async function deleteCollectionItem(key: CollectionKey, id: number) {
   const { rowCount } = await query(`DELETE FROM ${cfg.table} WHERE id = $1`, [
     id,
   ]);
-  return (rowCount ?? 0) > 0;
+  const deleted = (rowCount ?? 0) > 0;
+  if (deleted) {
+    await touchSiteLastUpdated();
+  }
+  return deleted;
 }

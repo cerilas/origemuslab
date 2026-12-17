@@ -11,9 +11,11 @@ import type { GlobalSettings } from "@/lib/types";
 export function SiteFooter({
   global,
   lastUpdated,
+  highlightsNav,
 }: {
   global: GlobalSettings;
   lastUpdated: string;
+  highlightsNav?: { en: string; tr: string };
 }) {
   const { lang, setLang, theme, toggleTheme, t } = useLang();
 
@@ -26,7 +28,11 @@ export function SiteFooter({
 
   const labLinks = [
     { href: "/publications", en: "Publications", tr: "Yayınlar" },
-    { href: "/highlights", en: "Highlights", tr: "Gündem" },
+    {
+      href: "/highlights",
+      en: highlightsNav?.en || "Highlights",
+      tr: highlightsNav?.tr || "Gündem",
+    },
     { href: "/people", en: "People & Partners", tr: "Ekip & Ortaklar" },
     { href: "/about", en: "About Origemus", tr: "Origemus Hakkında" },
   ];
