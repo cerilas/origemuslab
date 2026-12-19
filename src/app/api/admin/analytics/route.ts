@@ -95,13 +95,28 @@ export async function GET(request: NextRequest) {
         );
 
     const activeCutoff = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const activeRes = await query<{ count: string }>(
-      `SELECT COUNT(DISTINCT session_id)::text AS count
-       FROM analytics_visits
-       WHERE last_seen_at >= $1`,
-      [activeCutoff]
-    );
+    const [activeRes, coursesRes] = await Promise.all([
+      query<{ count: string }>(
+        `SELECT COUNT(DISTINCT session_id)::text AS count
+         FROM analytics_visits
+         WHERE last_seen_at >= $1`,
+        [activeCutoff]
+      ),
+      query<{
+        id: number;
+        slug: string;
+        course_code: string;
+        title_en: string;
+        title_tr: string;
+        is_published: boolean;
+      }>(
+        `SELECT id, slug, course_code, title_en, title_tr, is_published
+         FROM course_packages
+         ORDER BY sort_order ASC, id DESC`
+      ),
+    ]);
     const activeNow = Number(activeRes.rows[0]?.count || 0);
+    const coursePackages = coursesRes.rows;
 
     const rows = rowsRes.rows;
     const visitorsSet = new Set<string>();
@@ -455,6 +470,168 @@ export async function GET(request: NextRequest) {
 
     const recentSessions = sessions.slice(0, 25);
 
+    // Course Pages & Sub-URL Detailed Statistics
+    const courseVisitorsGlobal = new Set<string>();
+    const courseSessionsGlobal = new Set<string>();
+    let totalCourseViews = 0;
+    let totalCourseDurationSeconds = 0;
+
+    const matchCourseSlug = (visitPath: string): (typeof coursePackages)[number] | null => {
+      const lower = (visitPath || "").toLowerCase();
+      for (const pkg of coursePackages) {
+        const prefix = `/${pkg.slug.toLowerCase()}`;
+        if (
+          lower === prefix ||
+          lower.startsWith(`${prefix}/`) ||
+          lower.startsWith(`${prefix}#`) ||
+          lower.startsWith(`${prefix}?`)
+        ) {
+          return pkg;
+        }
+      }
+      return null;
+    };
+
+    const courseBuckets = new Map<
+      string,
+      {
+        pkg: (typeof coursePackages)[number];
+        views: number;
+        visitors: Set<string>;
+        sessions: Set<string>;
+        durationSum: number;
+        lastVisitedAt: string;
+        subpaths: Map<
+          string,
+          {
+            path: string;
+            views: number;
+            visitors: Set<string>;
+            durationSum: number;
+            lastSeenAt: string;
+          }
+        >;
+      }
+    >();
+
+    for (const pkg of coursePackages) {
+      courseBuckets.set(pkg.slug, {
+        pkg,
+        views: 0,
+        visitors: new Set(),
+        sessions: new Set(),
+        durationSum: 0,
+        lastVisitedAt: "",
+        subpaths: new Map(),
+      });
+    }
+
+    for (const row of rows) {
+      const matched = matchCourseSlug(row.path);
+      if (!matched) continue;
+
+      totalCourseViews += 1;
+      totalCourseDurationSeconds += row.duration_seconds || 0;
+      courseVisitorsGlobal.add(row.visitor_id);
+      courseSessionsGlobal.add(row.session_id);
+
+      const bucket = courseBuckets.get(matched.slug)!;
+      bucket.views += 1;
+      bucket.visitors.add(row.visitor_id);
+      bucket.sessions.add(row.session_id);
+      bucket.durationSum += row.duration_seconds || 0;
+      if (!bucket.lastVisitedAt || row.last_seen_at > bucket.lastVisitedAt) {
+        bucket.lastVisitedAt = row.last_seen_at;
+      }
+
+      const subKey = row.path || `/${matched.slug}/`;
+      const existingSub = bucket.subpaths.get(subKey);
+      if (!existingSub) {
+        bucket.subpaths.set(subKey, {
+          path: subKey,
+          views: 1,
+          visitors: new Set([row.visitor_id]),
+          durationSum: row.duration_seconds || 0,
+          lastSeenAt: row.last_seen_at,
+        });
+      } else {
+        existingSub.views += 1;
+        existingSub.visitors.add(row.visitor_id);
+        existingSub.durationSum += row.duration_seconds || 0;
+        if (row.last_seen_at > existingSub.lastSeenAt) {
+          existingSub.lastSeenAt = row.last_seen_at;
+        }
+      }
+    }
+
+    const coursesBreakdown = Array.from(courseBuckets.values())
+      .map((b) => {
+        const subpaths = Array.from(b.subpaths.values())
+          .map((sp) => ({
+            path: sp.path,
+            views: sp.views,
+            visitors: sp.visitors.size,
+            avgDuration: sp.views > 0 ? Math.round(sp.durationSum / sp.views) : 0,
+            totalDuration: sp.durationSum,
+            lastSeenAt: sp.lastSeenAt,
+          }))
+          .sort((a, b2) => b2.views - a.views || b2.totalDuration - a.totalDuration);
+
+        return {
+          id: b.pkg.id,
+          slug: b.pkg.slug,
+          course_code: b.pkg.course_code,
+          title_en: b.pkg.title_en,
+          title_tr: b.pkg.title_tr,
+          is_published: b.pkg.is_published,
+          views: b.views,
+          uniqueVisitors: b.visitors.size,
+          sessions: b.sessions.size,
+          avgVisitDurationSeconds:
+            b.views > 0 ? Math.round(b.durationSum / b.views) : 0,
+          avgSessionDurationSeconds:
+            b.sessions.size > 0
+              ? Math.round(b.durationSum / b.sessions.size)
+              : 0,
+          totalDurationSeconds: b.durationSum,
+          lastVisitedAt: b.lastVisitedAt,
+          subpaths: subpaths.slice(0, 60),
+        };
+      })
+      .sort((a, b) => b.views - a.views || a.slug.localeCompare(b.slug));
+
+    const allSubpaths = coursesBreakdown
+      .flatMap((c) =>
+        c.subpaths.map((sp) => ({
+          courseSlug: c.slug,
+          courseCode: c.course_code || c.slug.toUpperCase(),
+          ...sp,
+        }))
+      )
+      .sort((a, b) => b.views - a.views || b.totalDuration - a.totalDuration)
+      .slice(0, 50);
+
+    const courseStats = {
+      summary: {
+        totalCoursePackages: coursePackages.length,
+        totalCourseViews,
+        uniqueCourseVisitors: courseVisitorsGlobal.size,
+        totalCourseSessions: courseSessionsGlobal.size,
+        avgVisitDurationSeconds:
+          totalCourseViews > 0
+            ? Math.round(totalCourseDurationSeconds / totalCourseViews)
+            : 0,
+        avgSessionDurationSeconds:
+          courseSessionsGlobal.size > 0
+            ? Math.round(
+                totalCourseDurationSeconds / courseSessionsGlobal.size
+              )
+            : 0,
+      },
+      courses: coursesBreakdown,
+      allSubpaths,
+    };
+
     return NextResponse.json({
       range,
       summary: {
@@ -475,6 +652,7 @@ export async function GET(request: NextRequest) {
       devices,
       browsers,
       recentSessions,
+      courseStats,
     });
   } catch (error) {
     console.error("GET /api/admin/analytics error:", error);

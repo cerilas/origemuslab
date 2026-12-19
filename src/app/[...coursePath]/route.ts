@@ -75,6 +75,234 @@ function buildNotFoundHtml(pathname: string): string {
 </html>`;
 }
 
+function injectCourseAnalytics(htmlText: string): string {
+  if (htmlText.includes("origemus-course-analytics")) {
+    return htmlText;
+  }
+
+  const trackerSnippet = `
+<script id="origemus-course-analytics">
+(() => {
+  try {
+    const CONSENT_COOKIE = "origemus_cookie_consent";
+    const VISITOR_COOKIE = "origemus_vid";
+    const SESSION_KEY = "origemus_sid";
+    const MAX_AGE = 60 * 60 * 24 * 180;
+
+    const readCookie = (name) => {
+      const esc = name.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\$&");
+      const m = document.cookie.match(new RegExp("(?:^|; )" + esc + "=([^;]*)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    };
+
+    const writeCookie = (name, value, maxAge) => {
+      const sec = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = name + "=" + encodeURIComponent(value) + "; Path=/; Max-Age=" + maxAge + "; SameSite=Lax" + sec;
+    };
+
+    const readConsent = () => {
+      const c = readCookie(CONSENT_COOKIE);
+      if (c === "accepted" || c === "rejected") return c;
+      try {
+        const s = localStorage.getItem(CONSENT_COOKIE);
+        if (s === "accepted" || s === "rejected") {
+          writeCookie(CONSENT_COOKIE, s, MAX_AGE);
+          return s;
+        }
+      } catch {}
+      return "unset";
+    };
+
+    const randomId = () =>
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+
+    const getVisitorId = () => {
+      const existing = readCookie(VISITOR_COOKIE);
+      if (existing && existing.length >= 8 && existing.length <= 80) return existing;
+      const fresh = randomId();
+      writeCookie(VISITOR_COOKIE, fresh, MAX_AGE);
+      return fresh;
+    };
+
+    const getSessionId = () => {
+      try {
+        const existing = sessionStorage.getItem(SESSION_KEY);
+        if (existing && existing.length >= 8 && existing.length <= 80) return existing;
+        const fresh = randomId();
+        sessionStorage.setItem(SESSION_KEY, fresh);
+        return fresh;
+      } catch {
+        return randomId();
+      }
+    };
+
+    let started = false;
+    const startTracking = () => {
+      if (started || readConsent() !== "accepted") return;
+      started = true;
+
+      const visitorId = getVisitorId();
+      const sessionId = getSessionId();
+      let visitId = null;
+      let visibleMs = 0;
+      let visibleSince = document.visibilityState === "visible" ? Date.now() : null;
+      let currentPath = location.pathname + (location.hash || "");
+
+      const elapsedSeconds = () => {
+        const extra = visibleSince !== null ? Date.now() - visibleSince : 0;
+        return Math.max(0, Math.round((visibleMs + extra) / 1000));
+      };
+
+      const sendUpdate = (event) => {
+        if (!visitId) return;
+        const payload = JSON.stringify({
+          event,
+          visitId,
+          sessionId,
+          visitorId,
+          durationSeconds: elapsedSeconds(),
+        });
+        if (event === "leave" && typeof navigator.sendBeacon === "function") {
+          navigator.sendBeacon("/api/analytics/track", new Blob([payload], { type: "text/plain;charset=UTF-8" }));
+          return;
+        }
+        fetch("/api/analytics/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: event === "leave",
+        }).catch(() => {});
+      };
+
+      const trackPath = (pathToTrack) => {
+        visitId = null;
+        visibleMs = 0;
+        visibleSince = document.visibilityState === "visible" ? Date.now() : null;
+        currentPath = pathToTrack;
+
+        fetch("/api/analytics/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: "pageview",
+            sessionId,
+            visitorId,
+            path: pathToTrack,
+            referrer: document.referrer || "",
+          }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d && d.tracked && d.visitId && currentPath === pathToTrack) {
+              visitId = d.visitId;
+            }
+          })
+          .catch(() => {});
+      };
+
+      trackPath(currentPath);
+
+      window.addEventListener("hashchange", () => {
+        const nextPath = location.pathname + (location.hash || "");
+        if (nextPath !== currentPath) {
+          sendUpdate("leave");
+          trackPath(nextPath);
+        }
+      });
+
+      document.addEventListener("click", (evt) => {
+        const target = evt.target && evt.target.closest ? evt.target.closest("a[href]") : null;
+        if (!target) return;
+        const href = target.getAttribute("href") || "";
+        if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+        try {
+          const url = new URL(href, location.href);
+          if (url.origin !== location.origin) return;
+          if (/\\.(pdf|docx?|pptx?|xlsx?|zip)$/i.test(url.pathname)) {
+            fetch("/api/analytics/track", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                event: "pageview",
+                sessionId,
+                visitorId,
+                path: url.pathname,
+                referrer: currentPath,
+              }),
+              keepalive: true,
+            }).catch(() => {});
+          }
+        } catch {}
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          if (visibleSince !== null) {
+            visibleMs += Date.now() - visibleSince;
+            visibleSince = null;
+          }
+          sendUpdate("leave");
+        } else {
+          visibleSince = Date.now();
+        }
+      });
+
+      window.addEventListener("pagehide", () => {
+        if (visibleSince !== null) {
+          visibleMs += Date.now() - visibleSince;
+          visibleSince = null;
+        }
+        sendUpdate("leave");
+      });
+
+      window.setInterval(() => {
+        if (document.visibilityState === "visible") {
+          sendUpdate("heartbeat");
+        }
+      }, 25000);
+    };
+
+    const consent = readConsent();
+    if (consent === "accepted") {
+      startTracking();
+    } else if (consent === "unset" && document.body) {
+      const box = document.createElement("aside");
+      box.setAttribute("aria-label", "Cookie consent");
+      box.style.cssText =
+        "position:fixed;right:14px;bottom:14px;z-index:9999;max-width:310px;padding:12px 14px;border-radius:10px;background:#fffcf2;color:#310f2b;border:1px solid rgba(49,15,43,0.22);box-shadow:0 12px 32px rgba(0,0,0,0.16);font:12.5px/1.45 system-ui,-apple-system,sans-serif;";
+      box.innerHTML =
+        '<div style="font-weight:700;margin-bottom:4px;">Çerez &amp; İstatistik Tercihi</div>' +
+        '<div style="opacity:0.85;margin-bottom:9px;">Ders modülü kullanım istatistikleri yalnızca onayınızla anonim kaydedilir.</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" data-og-consent="accepted" style="padding:5px 10px;border-radius:6px;border:0;background:#84143f;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Kabul Et</button>' +
+        '<button type="button" data-og-consent="rejected" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(49,15,43,0.22);background:transparent;color:#310f2b;font-weight:600;font-size:12px;cursor:pointer;">Reddet</button>' +
+        "</div>";
+      box.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("[data-og-consent]") : null;
+        if (!btn) return;
+        const val = btn.getAttribute("data-og-consent");
+        writeCookie(CONSENT_COOKIE, val, MAX_AGE);
+        try { localStorage.setItem(CONSENT_COOKIE, val); } catch {}
+        box.remove();
+        if (val === "accepted") startTracking();
+      });
+      document.body.appendChild(box);
+    }
+  } catch {}
+})();
+</script>`;
+
+  if (/<\/body>/i.test(htmlText)) {
+    return htmlText.replace(/<\/body>/i, `${trackerSnippet}\n</body>`);
+  }
+  if (/<\/html>/i.test(htmlText)) {
+    return htmlText.replace(/<\/html>/i, `${trackerSnippet}\n</html>`);
+  }
+  return `${htmlText}\n${trackerSnippet}`;
+}
+
 export async function GET(
   request: NextRequest,
   context: RouteContext<"/[...coursePath]">
@@ -172,7 +400,10 @@ export async function GET(
   }
 
   const isHtml = file.mimeType.startsWith("text/html");
-  const body = new Uint8Array(file.buffer);
+  const finalBuffer = isHtml
+    ? Buffer.from(injectCourseAnalytics(file.buffer.toString("utf8")), "utf8")
+    : file.buffer;
+  const body = new Uint8Array(finalBuffer);
   return new NextResponse(body, {
     status: 200,
     headers: {

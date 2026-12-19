@@ -5,6 +5,7 @@ import {
   Activity,
   Clock,
   Globe2,
+  GraduationCap,
   MapPin,
   Monitor,
   RefreshCw,
@@ -90,6 +91,49 @@ interface AnalyticsResponse {
     started_at: string;
     last_seen_at: string;
   }>;
+  courseStats?: {
+    summary: {
+      totalCoursePackages: number;
+      totalCourseViews: number;
+      uniqueCourseVisitors: number;
+      totalCourseSessions: number;
+      avgVisitDurationSeconds: number;
+      avgSessionDurationSeconds: number;
+    };
+    courses: Array<{
+      id: number;
+      slug: string;
+      course_code: string;
+      title_en: string;
+      title_tr: string;
+      is_published: boolean;
+      views: number;
+      uniqueVisitors: number;
+      sessions: number;
+      avgVisitDurationSeconds: number;
+      avgSessionDurationSeconds: number;
+      totalDurationSeconds: number;
+      lastVisitedAt: string;
+      subpaths: Array<{
+        path: string;
+        views: number;
+        visitors: number;
+        avgDuration: number;
+        totalDuration: number;
+        lastSeenAt: string;
+      }>;
+    }>;
+    allSubpaths: Array<{
+      courseSlug: string;
+      courseCode: string;
+      path: string;
+      views: number;
+      visitors: number;
+      avgDuration: number;
+      totalDuration: number;
+      lastSeenAt: string;
+    }>;
+  };
 }
 
 function formatDuration(seconds: number, lang: "en" | "tr"): string {
@@ -124,6 +168,7 @@ export function AnalyticsDashboard() {
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [error, setError] = useState("");
   const [refreshTick, setRefreshTick] = useState(0);
+  const [selectedCourseSlug, setSelectedCourseSlug] = useState<string>("all");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [mapHover, setMapHover] = useState<{
     name: string;
@@ -882,6 +927,309 @@ export function AnalyticsDashboard() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Dedicated Course Pages & Sub-URL Statistics */}
+      <div className="sci-card">
+        <div className="section-header" style={{ marginBottom: "10px" }}>
+          <div>
+            <span className="sci-code">
+              <GraduationCap
+                size={12}
+                style={{ display: "inline", verticalAlign: "-1px", marginRight: "5px" }}
+                aria-hidden="true"
+              />
+              {t("COURSE PORTALS & SUB-URL ANALYTICS", "DERS SAYFALARI & ALT-URL İSTATİSTİKLERİ")}
+            </span>
+            <h3 style={{ margin: "4px 0 0", fontSize: "16px", fontWeight: 700 }}>
+              {t(
+                "Course Module Visits, Time Spent & URL Clicks",
+                "Ders Modülleri Ziyaret, Ortalama Süre & URL Tıklama Detayları"
+              )}
+            </h3>
+          </div>
+          <span className="badge badge-accent mono">
+            {data?.courseStats?.summary.totalCoursePackages || 0}{" "}
+            {t("courses", "ders paketi")}
+          </span>
+        </div>
+
+        {/* Course Summary KPI Row */}
+        <div className="analytics-kpi-grid" style={{ marginBottom: "14px" }}>
+          <div className="metric-card">
+            <div className="analytics-kpi-head">
+              <Activity size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+              <span>{t("Course Page Views", "Ders Sayfası Tıklaması")}</span>
+            </div>
+            <div className="metric-val">
+              {data?.courseStats?.summary.totalCourseViews ?? 0}
+            </div>
+            <div className="metric-label">
+              {t("All /course paths & labs", "Tüm /ders ve alt modül yolları")}
+            </div>
+          </div>
+
+          <div className="metric-card">
+            <div className="analytics-kpi-head">
+              <Users size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+              <span>{t("Unique Students", "Tekil Ziyaretçi")}</span>
+            </div>
+            <div className="metric-val">
+              {data?.courseStats?.summary.uniqueCourseVisitors ?? 0}
+            </div>
+            <div className="metric-label">
+              {data?.courseStats?.summary.totalCourseSessions ?? 0}{" "}
+              {t("course sessions", "ders oturumu")}
+            </div>
+          </div>
+
+          <div className="metric-card">
+            <div className="analytics-kpi-head">
+              <Clock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+              <span>{t("Avg. Session Duration", "Ort. Ders Oturumu")}</span>
+            </div>
+            <div className="metric-val">
+              {formatDuration(
+                data?.courseStats?.summary.avgSessionDurationSeconds ?? 0,
+                lang
+              )}
+            </div>
+            <div className="metric-label">
+              {t("Per student visit", "Oturum başı ortalama süre")}
+            </div>
+          </div>
+
+          <div className="metric-card">
+            <div className="analytics-kpi-head">
+              <Clock size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
+              <span>{t("Avg. Time Per URL", "Sayfa Başı Ort. Süre")}</span>
+            </div>
+            <div className="metric-val">
+              {formatDuration(
+                data?.courseStats?.summary.avgVisitDurationSeconds ?? 0,
+                lang
+              )}
+            </div>
+            <div className="metric-label">
+              {t("Per section / lab / PDF", "Alt sayfa / lab / bölüm başı")}
+            </div>
+          </div>
+        </div>
+
+        {(data?.courseStats?.courses || []).length === 0 ? (
+          <div className="callout-note" style={{ margin: 0 }}>
+            {t(
+              "No course HTML packages have been uploaded yet. Add a course under 'Courses & HTML Packages' to track visits here.",
+              "Henüz eklenmiş bir ders paketi bulunmuyor. 'Dersler & HTML Paketleri' sekmesinden ders eklediğinizde ziyaret ve süre istatistikleri burada listelenir."
+            )}
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: "16px" }}>
+            {/* Filter Pills by Course */}
+            <div
+              className="chip-nav"
+              style={{ marginBlock: 0 }}
+              role="group"
+              aria-label={t("Filter statistics by course", "Derse göre filtrele")}
+            >
+              <button
+                type="button"
+                className={`chip ${selectedCourseSlug === "all" ? "is-active" : ""}`}
+                aria-pressed={selectedCourseSlug === "all"}
+                onClick={() => setSelectedCourseSlug("all")}
+              >
+                {t("All Courses", "Tüm Dersler")}
+              </button>
+              {(data?.courseStats?.courses || []).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`chip mono ${
+                    selectedCourseSlug === c.slug ? "is-active" : ""
+                  }`}
+                  aria-pressed={selectedCourseSlug === c.slug}
+                  onClick={() => setSelectedCourseSlug(c.slug)}
+                >
+                  /{c.slug} ({c.views})
+                </button>
+              ))}
+            </div>
+
+            {/* Per-Course Summary Table */}
+            <div
+              className="admin-table-wrap"
+              tabIndex={0}
+              role="region"
+              aria-label={t("Course Summary Table", "Ders Özet Tablosu")}
+            >
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>{t("Course & URL", "Ders & Alt URL")}</th>
+                    <th>{t("Clicks / Views", "Toplam Tıklama")}</th>
+                    <th>{t("Unique", "Tekil Kişi")}</th>
+                    <th>{t("Sessions", "Oturum")}</th>
+                    <th>{t("Avg. Page Time", "Ort. Sayfa Süresi")}</th>
+                    <th>{t("Avg. Session Time", "Ort. Oturum Süresi")}</th>
+                    <th>{t("Last Visit", "Son Ziyaret")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data?.courseStats?.courses || [])
+                    .filter(
+                      (c) =>
+                        selectedCourseSlug === "all" ||
+                        c.slug === selectedCourseSlug
+                    )
+                    .map((c) => (
+                      <tr key={c.id}>
+                        <td className="admin-cell-wrap">
+                          <div style={{ fontWeight: 700 }}>
+                            {c.course_code ? `${c.course_code} · ` : ""}
+                            {t(c.title_en, c.title_tr)}
+                          </div>
+                          <a
+                            href={`/${c.slug}/`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mono"
+                            style={{ fontSize: "12px" }}
+                          >
+                            /{c.slug}/
+                          </a>
+                        </td>
+                        <td className="mono">
+                          <strong>{c.views}</strong>
+                        </td>
+                        <td className="mono">{c.uniqueVisitors}</td>
+                        <td className="mono">{c.sessions}</td>
+                        <td className="mono">
+                          {formatDuration(c.avgVisitDurationSeconds, lang)}
+                        </td>
+                        <td className="mono">
+                          {formatDuration(c.avgSessionDurationSeconds, lang)}
+                        </td>
+                        <td className="mono muted">
+                          {c.lastVisitedAt ? formatTime(c.lastVisitedAt) : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Detailed Sub-URL Breakdown */}
+            {(() => {
+              const activeSubpaths =
+                selectedCourseSlug === "all"
+                  ? data?.courseStats?.allSubpaths || []
+                  : (
+                      data?.courseStats?.courses.find(
+                        (c) => c.slug === selectedCourseSlug
+                      )?.subpaths || []
+                    ).map((sp) => ({
+                      courseSlug: selectedCourseSlug,
+                      courseCode: selectedCourseSlug.toUpperCase(),
+                      ...sp,
+                    }));
+
+              const maxSubViews = Math.max(
+                1,
+                ...activeSubpaths.map((sp) => sp.views)
+              );
+
+              return (
+                <div>
+                  <h4 className="analytics-subhead" style={{ marginBottom: "8px" }}>
+                    {t(
+                      "Detailed Sub-URL Clicks & Average Duration (/course/...)",
+                      "Hangi Alt URL Ne Kadar Tıklandı & Ortalama Geçirilen Süre"
+                    )}
+                  </h4>
+
+                  {activeSubpaths.length === 0 ? (
+                    <div className="callout-note" style={{ margin: 0 }}>
+                      {t(
+                        "No consented visits to this course's URLs have been recorded yet in the selected time range.",
+                        "Seçilen zaman aralığında bu dersin alt URL'lerine henüz çerez onaylı ziyaret kaydı oluşmadı."
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      className="admin-table-wrap"
+                      tabIndex={0}
+                      role="region"
+                      aria-label={t(
+                        "Course Sub-URL Breakdown",
+                        "Ders Alt-URL Tıklama Detayları"
+                      )}
+                    >
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>{t("Visited URL Path", "Tıklanan / URL Adresi")}</th>
+                            <th>{t("Clicks", "Tıklanma")}</th>
+                            <th>{t("Unique", "Tekil")}</th>
+                            <th>{t("Avg. Duration", "Ort. Süre")}</th>
+                            <th>{t("Total Time", "Toplam Süre")}</th>
+                            <th>{t("Last Seen", "Son Görülme")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {activeSubpaths.map((sp) => (
+                            <tr key={`${sp.courseSlug}-${sp.path}`}>
+                              <td style={{ minWidth: "220px" }}>
+                                <a
+                                  href={sp.path}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mono"
+                                  style={{
+                                    fontWeight: 600,
+                                    wordBreak: "break-all",
+                                  }}
+                                >
+                                  {sp.path}
+                                </a>
+                                <div
+                                  className="analytics-bar-track"
+                                  style={{ marginTop: "5px" }}
+                                >
+                                  <div
+                                    className="analytics-bar-fill"
+                                    style={{
+                                      width: `${Math.max(
+                                        4,
+                                        Math.round((sp.views / maxSubViews) * 100)
+                                      )}%`,
+                                    }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="mono">
+                                <strong>{sp.views}</strong>
+                              </td>
+                              <td className="mono">{sp.visitors}</td>
+                              <td className="mono">
+                                {formatDuration(sp.avgDuration, lang)}
+                              </td>
+                              <td className="mono muted">
+                                {formatDuration(sp.totalDuration, lang)}
+                              </td>
+                              <td className="mono muted">
+                                {formatTime(sp.lastSeenAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Recent Regions & Sessions */}
