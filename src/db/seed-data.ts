@@ -6,6 +6,7 @@ import type {
   HomeSettings,
   ModelLibraryItem,
   PagesMetaSettings,
+  PeopleConfig,
   PersonItem,
   ProjectItem,
   PublicationItem,
@@ -189,24 +190,28 @@ export const SEED_ABOUT: AboutSettings = {
     "Genel ve soyut çerçeveler sunmak yerine, her çalışmaya açıkça tanımlanmış bir problemle başlar, varsayımları net biçimde ortaya koyar ve modellerin belirsizlik, kısıtlar ve stratejik etkileşim altında nasıl davrandığını analiz ederiz. Bu yaklaşım, sonuçların yorumlanabilir ve tekrar edilebilir olmasını sağlar.",
   metrics: [
     {
-      value: "12+",
+      value: "21",
       label_en: "Research outputs",
       label_tr: "Araştırma çıktısı",
+      auto_source: "publications",
     },
     {
-      value: "6+",
-      label_en: "Active themes",
-      label_tr: "Aktif tema",
+      value: "6",
+      label_en: "Research programs",
+      label_tr: "Araştırma programı",
+      auto_source: "programs",
     },
     {
-      value: "4+",
-      label_en: "Model templates",
-      label_tr: "Model şablonu",
+      value: "21",
+      label_en: "Projects & demos",
+      label_tr: "Proje & demo",
+      auto_source: "projects",
     },
     {
-      value: "2026",
-      label_en: "Continuous updates",
-      label_tr: "Sürekli güncelleme",
+      value: "20",
+      label_en: "Model frameworks",
+      label_tr: "Model & çerçeve",
+      auto_source: "models",
     },
   ],
   metrics_hint_en:
@@ -507,6 +512,95 @@ export const SEED_HIGHLIGHTS_CONFIG: HighlightsConfig = {
     { slug: "event", label_en: "Event", label_tr: "Etkinlik" },
     { slug: "call", label_en: "Call", label_tr: "Çağrı" },
     { slug: "media", label_en: "Media", label_tr: "Medya" },
+  ],
+};
+
+export const SEED_PEOPLE_CONFIG: PeopleConfig = {
+  kicker_en: "RESEARCH CORE & CONTRIBUTORS",
+  kicker_tr: "ARAŞTIRMA EKİBİ & KATKI SAĞLAYANLAR",
+  groups: [
+    {
+      slug: "lead",
+      title_en: "Founder & Lead Researcher",
+      title_tr: "Kurucu & Baş Araştırmacı",
+      meta_en: "CORE LEADERSHIP",
+      meta_tr: "LİDERLİK",
+      description_en: "",
+      description_tr: "",
+      layout: "featured",
+    },
+    {
+      slug: "faculty",
+      title_en: "Academic Researchers & Faculty",
+      title_tr: "Akademik Araştırmacılar & Öğretim Üyeleri",
+      meta_en: "ACADEMIC TEAM",
+      meta_tr: "AKADEMİK EKİP",
+      description_en:
+        "Faculty members and senior academic researchers collaborating on decision models and empirical evaluation.",
+      description_tr:
+        "Karar modelleri ve ampirik değerlendirme çalışmalarında birlikte üretilen akademik araştırmacılar ve öğretim üyeleri.",
+      layout: "grid-2",
+    },
+    {
+      slug: "collaborators",
+      title_en: "Collaborators & External Partners",
+      title_tr: "İşbirlikçileri & Dış Ortaklar",
+      meta_en: "COLLABORATORS & PARTNERS",
+      meta_tr: "İŞBİRLİKÇİLERİ & ORTAKLAR",
+      description_en:
+        "Origemus collaborates with academics, engineers, and project partners across institutions depending on the research scope.",
+      description_tr:
+        "Origemus, araştırma kapsamına göre farklı kurum ve disiplinlerden akademisyenler, mühendisler ve proje paydaşlarıyla birlikte çalışır.",
+      layout: "grid-2",
+    },
+    {
+      slug: "phd",
+      title_en: "Doctoral (PhD) Researchers",
+      title_tr: "Doktora Öğrencileri & Araştırmacıları",
+      meta_en: "DOCTORAL RESEARCH",
+      meta_tr: "DOKTORA ARAŞTIRMACILARI",
+      description_en:
+        "Doctoral candidates conducting dissertation and publication-oriented research in optimization, game theory, and AI.",
+      description_tr:
+        "Optimizasyon, oyun teorisi ve yapay zekâ alanlarında tez ve yayın odaklı araştırmalar yürüten doktora araştırmacıları.",
+      layout: "grid-3",
+    },
+    {
+      slug: "graduate",
+      title_en: "Graduate (MSc) Contributors",
+      title_tr: "Lisansüstü (Yüksek Lisans) Araştırmacılar",
+      meta_en: "GRADUATE RESEARCHERS",
+      meta_tr: "YÜKSEK LİSANS",
+      description_en:
+        "Graduate researchers contributing to thesis studies, applied modeling, and experimental validation.",
+      description_tr:
+        "Tez çalışmaları, uygulamalı modelleme ve deneysel doğrulama süreçlerine katkı sağlayan yüksek lisans araştırmacıları.",
+      layout: "grid-3",
+    },
+    {
+      slug: "students",
+      title_en: "Undergraduate & Student Researchers",
+      title_tr: "Öğrenci Araştırmacılar & Lisans Öğrencileri",
+      meta_en: "STUDENT RESEARCHERS",
+      meta_tr: "ÖĞRENCİ ARAŞTIRMACILAR",
+      description_en:
+        "Undergraduate students, project trainees, and student contributors involved in data pipelines, prototypes, and lab studies.",
+      description_tr:
+        "Veri hazırlama, prototip geliştirme ve laboratuvar çalışmalarında yer alan lisans öğrencileri ve öğrenci araştırmacılar.",
+      layout: "grid-3",
+    },
+    {
+      slug: "alumni",
+      title_en: "Alumni & Past Contributors",
+      title_tr: "Mezunlar & Önceki Katkı Sağlayanlar",
+      meta_en: "LAB ALUMNI",
+      meta_tr: "MEZUNLAR",
+      description_en:
+        "Former graduate students and researchers who completed theses or joint projects with Origemus.",
+      description_tr:
+        "Origemus kapsamında tez veya ortak proje çalışmalarını tamamlamış mezun araştırmacılar.",
+      layout: "grid-3",
+    },
   ],
 };
 

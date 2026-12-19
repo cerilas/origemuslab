@@ -1,22 +1,133 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ExternalLink, UserCheck, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import { PersonAvatar } from "@/components/PersonAvatar";
 import { defaultPublicationCover } from "@/lib/default-covers";
-import type { PageMetaBlock, PublicationItem } from "@/lib/types";
+import {
+  asciiFold,
+  isOrganizationPerson,
+  personMatchesPublication,
+} from "@/lib/author-publications";
+import type { PageMetaBlock, PersonItem, PublicationItem } from "@/lib/types";
+
+function resolveAuthorParam(
+  rawAuthor: string | null,
+  researchers: PersonItem[]
+): string {
+  if (!rawAuthor) return "all";
+  const trimmed = rawAuthor.trim();
+  if (!trimmed || trimmed === "all") return "all";
+
+  const byId = researchers.find((p) => String(p.id) === trimmed);
+  if (byId) return String(byId.id);
+
+  const folded = asciiFold(trimmed);
+  const byName = researchers.find(
+    (p) =>
+      asciiFold(p.name) === folded ||
+      asciiFold(p.display_name_en) === folded ||
+      asciiFold(p.display_name_tr) === folded ||
+      asciiFold(p.name).includes(folded)
+  );
+  if (byName) return String(byName.id);
+
+  return "all";
+}
 
 export function PublicationsView({
   meta,
   publications,
+  people = [],
 }: {
   meta: PageMetaBlock;
   publications: PublicationItem[];
+  people?: PersonItem[];
+}) {
+  const searchParams = useSearchParams();
+  const researchers = useMemo(
+    () => people.filter((p) => !isOrganizationPerson(p)),
+    [people]
+  );
+  const resolvedAuthor = resolveAuthorParam(
+    searchParams.get("author"),
+    researchers
+  );
+
+  return (
+    <PublicationsViewInner
+      key={resolvedAuthor}
+      meta={meta}
+      publications={publications}
+      researchers={researchers}
+      initialAuthor={resolvedAuthor}
+    />
+  );
+}
+
+function PublicationsViewInner({
+  meta,
+  publications,
+  researchers,
+  initialAuthor,
+}: {
+  meta: PageMetaBlock;
+  publications: PublicationItem[];
+  researchers: PersonItem[];
+  initialAuthor: string;
 }) {
   const { t } = useLang();
+  const pathname = usePathname();
   const [queryText, setQueryText] = useState("");
   const [yearFilter, setYearFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [authorFilter, setAuthorFilter] = useState(initialAuthor);
+
+  const syncAuthorInUrl = (nextAuthor: string) => {
+    setAuthorFilter(nextAuthor);
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (!nextAuthor || nextAuthor === "all") {
+      params.delete("author");
+    } else {
+      params.set("author", nextAuthor);
+    }
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const authorPubCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const person of researchers) {
+      let c = 0;
+      for (const pub of publications) {
+        if (personMatchesPublication(person, pub)) c += 1;
+      }
+      counts.set(person.id, c);
+    }
+    return counts;
+  }, [researchers, publications]);
+
+  const matchedAuthorsByPubId = useMemo(() => {
+    const map = new Map<number, PersonItem[]>();
+    for (const pub of publications) {
+      const matched = researchers.filter((person) =>
+        personMatchesPublication(person, pub)
+      );
+      if (matched.length > 0) {
+        map.set(pub.id, matched);
+      }
+    }
+    return map;
+  }, [publications, researchers]);
+
+  const selectedPerson = useMemo(() => {
+    if (authorFilter === "all") return null;
+    return researchers.find((p) => String(p.id) === authorFilter) || null;
+  }, [authorFilter, researchers]);
 
   const years = useMemo(() => {
     const set = new Set<number>();
@@ -27,6 +138,9 @@ export function PublicationsView({
   const filtered = useMemo(() => {
     const q = queryText.toLowerCase().trim();
     return publications.filter((p) => {
+      if (selectedPerson && !personMatchesPublication(selectedPerson, p)) {
+        return false;
+      }
       if (yearFilter !== "all" && String(p.year) !== yearFilter) return false;
       if (typeFilter !== "all" && p.pub_type !== typeFilter) return false;
       if (!q) return true;
@@ -42,7 +156,7 @@ export function PublicationsView({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [publications, queryText, yearFilter, typeFilter]);
+  }, [publications, queryText, yearFilter, typeFilter, selectedPerson]);
 
   const groupedByYear = useMemo(() => {
     const yearMap = new Map<
@@ -95,11 +209,41 @@ export function PublicationsView({
                   type="search"
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
-                  placeholder="e.g., Q-learning, airline, DEA, forest fire..."
+                  placeholder={t(
+                    "e.g., Q-learning, airline, DEA, forest fire...",
+                    "örn. Q-learning, havayolu, DEA, optimizasyon..."
+                  )}
                 />
               </div>
 
-              <div className="field-group" style={{ maxWidth: "180px" }}>
+              {researchers.length > 0 && (
+                <div className="field-group" style={{ maxWidth: "260px" }}>
+                  <label htmlFor="pub-author" className="field-label">
+                    {t("Researcher / Author", "Araştırmacı / Yazar")}
+                  </label>
+                  <select
+                    id="pub-author"
+                    className="select"
+                    value={authorFilter}
+                    onChange={(e) => syncAuthorInUrl(e.target.value)}
+                  >
+                    <option value="all">
+                      {t("All researchers", "Tüm ekip & yazarlar")}
+                    </option>
+                    {researchers.map((person) => {
+                      const cnt = authorPubCounts.get(person.id) || 0;
+                      return (
+                        <option key={person.id} value={String(person.id)}>
+                          {t(person.display_name_en, person.display_name_tr)} (
+                          {cnt})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+              )}
+
+              <div className="field-group" style={{ maxWidth: "160px" }}>
                 <label htmlFor="pub-year" className="field-label">
                   {t("Year", "Yıl")}
                 </label>
@@ -118,7 +262,7 @@ export function PublicationsView({
                 </select>
               </div>
 
-              <div className="field-group" style={{ maxWidth: "220px" }}>
+              <div className="field-group" style={{ maxWidth: "200px" }}>
                 <label htmlFor="pub-type" className="field-label">
                   {t("Type", "Tür")}
                 </label>
@@ -155,12 +299,65 @@ export function PublicationsView({
                   setQueryText("");
                   setYearFilter("all");
                   setTypeFilter("all");
+                  syncAuthorInUrl("all");
                 }}
               >
                 {t("Clear", "Temizle")}
               </button>
             </form>
           </search>
+
+          {selectedPerson && (
+            <div className="author-filter-banner mt-2">
+              <div className="author-filter-banner-info">
+                <PersonAvatar
+                  src={selectedPerson.image_url}
+                  alt={t(
+                    selectedPerson.display_name_en,
+                    selectedPerson.display_name_tr
+                  )}
+                  name={selectedPerson.name}
+                  className="author-filter-avatar"
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div className="mono" style={{ fontSize: "11px", color: "var(--accent)" }}>
+                    <UserCheck
+                      size={12}
+                      style={{ display: "inline", verticalAlign: "-1px", marginRight: "5px" }}
+                      aria-hidden="true"
+                    />
+                    {t("FILTERED BY RESEARCHER", "ARAŞTIRMACIYA GÖRE FİLTRELENDİ")}
+                  </div>
+                  <strong>
+                    {t(
+                      selectedPerson.display_name_en,
+                      selectedPerson.display_name_tr
+                    )}
+                  </strong>{" "}
+                  <span className="muted" style={{ fontSize: "13px" }}>
+                    · {filtered.length}{" "}
+                    {t("matching publications", "eşleşen yayın")}
+                  </span>
+                </div>
+              </div>
+              <div className="meta-row">
+                <Link
+                  href={`/people#person-${selectedPerson.id}`}
+                  className="btn btn-sm btn-ghost"
+                >
+                  {t("View Profile", "Profili Gör")}
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => syncAuthorInUrl("all")}
+                >
+                  <X size={12} aria-hidden="true" />
+                  <span>{t("Show All", "Tümünü Göster")}</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {(meta.subintro_en || meta.subintro_tr) && (
             <p className="muted mt-2" style={{ fontSize: "13px" }}>
@@ -176,10 +373,15 @@ export function PublicationsView({
         <div className="container">
           {groupedByYear.length === 0 ? (
             <div className="callout-note">
-              {t(
-                "No items match your filters.",
-                "Filtrelere uyan kayıt bulunamadı."
-              )}
+              {selectedPerson
+                ? t(
+                    `No published records currently match ${selectedPerson.display_name_en} with the selected filters.`,
+                    `Seçili filtrelerle ${selectedPerson.display_name_tr} için eşleşen yayın kaydı bulunamadı.`
+                  )
+                : t(
+                    "No items match your filters.",
+                    "Filtrelere uyan kayıt bulunamadı."
+                  )}
             </div>
           ) : (
             groupedByYear.map((yearBlock) => (
@@ -221,10 +423,12 @@ export function PublicationsView({
                         const cover =
                           pub.cover_image ||
                           defaultPublicationCover(pub.pub_type, pub.citation_en);
+                        const matchedAuthors =
+                          matchedAuthorsByPubId.get(pub.id) || [];
                         return (
                           <article
                             key={pub.id}
-                            id={pub.anchor_id || undefined}
+                            id={pub.anchor_id || `pub-${pub.id}`}
                             className="sci-card pub-visual-card"
                           >
                             <div className="pub-thumb">
@@ -248,6 +452,35 @@ export function PublicationsView({
                               >
                                 {t(pub.citation_en, pub.citation_tr)}
                               </p>
+
+                              {matchedAuthors.length > 0 && (
+                                <div className="meta-row">
+                                  {matchedAuthors.map((person) => {
+                                    const isActive =
+                                      authorFilter === String(person.id);
+                                    return (
+                                      <button
+                                        key={person.id}
+                                        type="button"
+                                        className={`pub-author-chip ${
+                                          isActive ? "is-active" : ""
+                                        }`}
+                                        onClick={() =>
+                                          syncAuthorInUrl(
+                                            isActive ? "all" : String(person.id)
+                                          )
+                                        }
+                                        title={t(
+                                          `Filter publications by ${person.display_name_en}`,
+                                          `${person.display_name_tr} yayınlarını filtrele`
+                                        )}
+                                      >
+                                        <span>{person.name}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
 
                               <div className="meta-row">
                                 {pub.badges?.map((b, bi) => (

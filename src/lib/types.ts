@@ -31,6 +31,18 @@ export interface GlobalSettings {
   contact_footer_note_tr: string;
 }
 
+export interface HomeSpotlightSlide {
+  publication_id?: number | null;
+  kicker_en?: string;
+  kicker_tr?: string;
+  title_en?: string;
+  title_tr?: string;
+  summary_en?: string;
+  summary_tr?: string;
+  visual_mode?: "wind" | "cover" | "custom";
+  custom_image_url?: string;
+}
+
 export interface HomeSettings {
   hero_kicker_en: string;
   hero_kicker_tr: string;
@@ -42,6 +54,10 @@ export interface HomeSettings {
   hero_proof_tr: string;
   hero_image_url?: string;
   hero_ctas: BilingualLink[];
+  spotlight_slides?: HomeSpotlightSlide[];
+  spotlight_all_areas_en?: string;
+  spotlight_all_areas_tr?: string;
+  home_team_limit?: number;
   intro_title_en: string;
   intro_title_tr: string;
   intro_text_en: string;
@@ -67,6 +83,28 @@ export interface HomeSettings {
   }>;
 }
 
+export type AboutMetricSource =
+  | "publications"
+  | "programs"
+  | "projects"
+  | "models"
+  | "people"
+  | "highlights"
+  | "training"
+  | "latest_year"
+  | "manual";
+
+export interface LiveSiteCounts {
+  publications: number;
+  programs: number;
+  projects: number;
+  models: number;
+  people: number;
+  highlights: number;
+  training: number;
+  updatedYear: string;
+}
+
 export interface AboutSettings {
   page_title_en: string;
   page_title_tr: string;
@@ -81,6 +119,7 @@ export interface AboutSettings {
     value: string;
     label_en: string;
     label_tr: string;
+    auto_source?: AboutMetricSource;
   }>;
   metrics_hint_en: string;
   metrics_hint_tr: string;
@@ -203,6 +242,7 @@ export interface PublicationItem {
   citation_tr: string;
   badges: PublicationBadge[];
   focus_tags: string[];
+  author_ids?: number[];
   links: BilingualLink[];
   note_en: string;
   note_tr: string;
@@ -324,12 +364,30 @@ export interface HighlightsConfig {
   categories: HighlightCategoryDef[];
 }
 
+export interface PeopleGroupDef {
+  slug: string;
+  title_en: string;
+  title_tr: string;
+  meta_en: string;
+  meta_tr: string;
+  description_en?: string;
+  description_tr?: string;
+  layout: "featured" | "grid-2" | "grid-3";
+}
+
+export interface PeopleConfig {
+  kicker_en: string;
+  kicker_tr: string;
+  groups: PeopleGroupDef[];
+}
+
 export interface FullSiteData {
   global: GlobalSettings;
   home: HomeSettings;
   about: AboutSettings;
   pages_meta: PagesMetaSettings;
   highlights_config: HighlightsConfig;
+  people_config: PeopleConfig;
   latest_highlight: HighlightItem | null;
   last_updated: string;
 }

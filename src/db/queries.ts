@@ -7,8 +7,10 @@ import {
   SEED_HIGHLIGHTS_CONFIG,
   SEED_HOME,
   SEED_PAGES_META,
+  SEED_PEOPLE_CONFIG,
 } from "./seed-data";
 import type {
+  AboutMetricSource,
   AboutSettings,
   ContactMessage,
   FullSiteData,
@@ -16,9 +18,11 @@ import type {
   HighlightItem,
   HighlightsConfig,
   HomeSettings,
+  LiveSiteCounts,
   MediaAssetMeta,
   ModelLibraryItem,
   PagesMetaSettings,
+  PeopleConfig,
   PersonItem,
   ProjectItem,
   PublicationItem,
@@ -88,9 +92,50 @@ export async function getSiteSettings(): Promise<FullSiteData> {
     ...SEED_HOME,
     ...((map.get("home") as Partial<HomeSettings>) || {}),
   };
-  const aboutSettings = {
+  const rawAbout = (map.get("about") as Partial<AboutSettings>) || {};
+  const isLegacyStaticMetrics =
+    Array.isArray(rawAbout.metrics) &&
+    rawAbout.metrics.length === 4 &&
+    rawAbout.metrics.every((m) => !m.auto_source) &&
+    rawAbout.metrics[0]?.value === "12+" &&
+    rawAbout.metrics[1]?.value === "6+";
+
+  const inferMetricSource = (
+    m: { label_en?: string; auto_source?: AboutMetricSource },
+    idx: number
+  ): AboutMetricSource => {
+    if (m.auto_source) return m.auto_source;
+    const lbl = (m.label_en || "").toLowerCase();
+    if (lbl.includes("output") || lbl.includes("publication")) return "publications";
+    if (lbl.includes("theme") || lbl.includes("program")) return "programs";
+    if (lbl.includes("project") || lbl.includes("demo")) return "projects";
+    if (lbl.includes("model") || lbl.includes("template")) return "models";
+    if (lbl.includes("people") || lbl.includes("researcher") || lbl.includes("team")) return "people";
+    if (lbl.includes("highlight") || lbl.includes("news")) return "highlights";
+    if (lbl.includes("update") || lbl.includes("year")) return "latest_year";
+    const fallbackOrder: AboutMetricSource[] = [
+      "publications",
+      "programs",
+      "projects",
+      "models",
+    ];
+    return fallbackOrder[idx] || "manual";
+  };
+
+  const normalizedMetrics = isLegacyStaticMetrics
+    ? SEED_ABOUT.metrics
+    : (Array.isArray(rawAbout.metrics) && rawAbout.metrics.length > 0
+        ? rawAbout.metrics
+        : SEED_ABOUT.metrics
+      ).map((m, idx) => ({
+        ...m,
+        auto_source: inferMetricSource(m, idx),
+      }));
+
+  const aboutSettings: AboutSettings = {
     ...SEED_ABOUT,
-    ...((map.get("about") as Partial<AboutSettings>) || {}),
+    ...rawAbout,
+    metrics: normalizedMetrics,
   };
   const pagesMeta = {
     ...SEED_PAGES_META,
@@ -109,6 +154,16 @@ export async function getSiteSettings(): Promise<FullSiteData> {
       Array.isArray(rawHlCfg.categories) && rawHlCfg.categories.length > 0
         ? rawHlCfg.categories
         : SEED_HIGHLIGHTS_CONFIG.categories,
+  };
+  const rawPeopleCfg =
+    (map.get("people_config") as Partial<PeopleConfig>) || {};
+  const peopleConfig: PeopleConfig = {
+    ...SEED_PEOPLE_CONFIG,
+    ...rawPeopleCfg,
+    groups:
+      Array.isArray(rawPeopleCfg.groups) && rawPeopleCfg.groups.length > 0
+        ? rawPeopleCfg.groups
+        : SEED_PEOPLE_CONFIG.groups,
   };
 
   const [latestRes, maxUpdatedRes] = await Promise.all([
@@ -163,8 +218,50 @@ export async function getSiteSettings(): Promise<FullSiteData> {
     about: aboutSettings,
     pages_meta: pagesMeta,
     highlights_config: highlightsConfig,
+    people_config: peopleConfig,
     latest_highlight: latest,
     last_updated: lastUpdated,
+  };
+}
+
+export async function getLiveSiteCounts(
+  lastUpdatedOverride?: string
+): Promise<LiveSiteCounts> {
+  await connection();
+  await ensureDbReady();
+  const { rows } = await query<{
+    publications: number;
+    programs: number;
+    projects: number;
+    models: number;
+    people: number;
+    highlights: number;
+    training: number;
+  }>(
+    `SELECT
+       (SELECT COUNT(*)::int FROM publications WHERE is_published = TRUE) AS publications,
+       (SELECT COUNT(*)::int FROM research_programs WHERE is_published = TRUE) AS programs,
+       (SELECT COUNT(*)::int FROM projects WHERE is_published = TRUE) AS projects,
+       (SELECT COUNT(*)::int FROM model_library_items WHERE is_published = TRUE) AS models,
+       (SELECT COUNT(*)::int FROM people WHERE is_published = TRUE AND LOWER(name) NOT LIKE '%partner%') AS people,
+       (SELECT COUNT(*)::int FROM highlights WHERE is_published = TRUE) AS highlights,
+       (SELECT COUNT(*)::int FROM training_items WHERE is_published = TRUE) AS training`
+  );
+  const row = rows[0];
+  const yearStr =
+    (lastUpdatedOverride && /^\d{4}/.test(lastUpdatedOverride)
+      ? lastUpdatedOverride.slice(0, 4)
+      : String(new Date().getFullYear()));
+
+  return {
+    publications: Number(row?.publications ?? 0),
+    programs: Number(row?.programs ?? 0),
+    projects: Number(row?.projects ?? 0),
+    models: Number(row?.models ?? 0),
+    people: Number(row?.people ?? 0),
+    highlights: Number(row?.highlights ?? 0),
+    training: Number(row?.training ?? 0),
+    updatedYear: yearStr,
   };
 }
 

@@ -33,7 +33,7 @@ async function HomeContent() {
 
 export default function HomePage() {
   return (
-    <SiteShell showHighlightStrip>
+    <SiteShell>
       <Suspense fallback={<LoadingSkeleton title="Origemus" />}>
         <HomeContent />
       </Suspense>

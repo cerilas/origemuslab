@@ -12,6 +12,7 @@ const ALLOWED_KEYS = new Set([
   "about",
   "pages_meta",
   "highlights_config",
+  "people_config",
 ]);
 
 export async function GET() {

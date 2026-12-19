@@ -21,6 +21,7 @@ import {
   SEED_HIGHLIGHTS_CONFIG,
   SEED_HOME,
   SEED_PAGES_META,
+  SEED_PEOPLE_CONFIG,
 } from "@/db/seed-data";
 
 export const metadata: Metadata = {
@@ -43,6 +44,7 @@ async function AdminLoader() {
           about: SEED_ABOUT,
           pages_meta: SEED_PAGES_META,
           highlights_config: SEED_HIGHLIGHTS_CONFIG,
+          people_config: SEED_PEOPLE_CONFIG,
           latest_highlight: null,
           last_updated: "",
         }}

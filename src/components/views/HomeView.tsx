@@ -6,17 +6,24 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   Compass,
   Cpu,
   Layers,
   Network,
+  Newspaper,
   Sparkles,
   Users,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { OrigemusAnimatedMark } from "@/components/OrigemusLogo";
 import { PersonAvatar } from "@/components/PersonAvatar";
+import { SpotlightCarousel } from "@/components/SpotlightCarousel";
 import Antigravity from "@/components/Antigravity";
+import {
+  extractFromApaCitation,
+  isOrganizationPerson,
+} from "@/lib/author-publications";
 import type {
   HighlightItem,
   HighlightsConfig,
@@ -166,20 +173,29 @@ export function HomeView({
     },
   };
 
-  const homeLimit = Math.max(1, Math.min(8, highlightsConfig?.home_items_limit || 3));
-  const recentHighlights = highlights.slice(0, homeLimit);
+  const homeLimit = Math.max(
+    1,
+    Math.min(8, highlightsConfig?.home_items_limit || 4)
+  );
+  const heroHighlights = highlights.slice(0, Math.max(homeLimit, 4));
   const categoryLabelMap = new Map(
     (highlightsConfig?.categories || []).map((c) => [c.slug, c])
   );
-  const recentPubs = publications.slice(0, 3);
+  const recentPubs = publications.slice(0, 4);
   const leadScientist =
     people.find((p) => p.group_slug === "lead") || people[0] || null;
   const leadAcademicLinks = (leadScientist?.links || [])
     .filter((l) => l.external)
     .slice(0, 2);
-  const teamMembers = people.filter(
-    (p) => !p.name.toLowerCase().includes("partner")
+
+  const teamMembers = people.filter((p) => !isOrganizationPerson(p));
+  const teamDisplayLimit = Math.max(8, home.home_team_limit || 24);
+  const visibleTeamMembers = teamMembers.slice(0, teamDisplayLimit);
+  const remainingTeamCount = Math.max(
+    0,
+    teamMembers.length - visibleTeamMembers.length
   );
+
   const activeLab = labSpecs[labTab];
 
   const defaultPillarImages = [
@@ -197,7 +213,7 @@ export function HomeView({
 
   return (
     <>
-      {/* 1) KINETIC VISUAL HERO */}
+      {/* 1) TWO-COLUMN 60% / 40% HERO WITH HIGHLIGHTS & ANNOUNCEMENTS */}
       <section className="hero hero-modern">
         <div className="hero-antigravity-bg" aria-hidden="true">
           {isDesktop && (
@@ -222,9 +238,11 @@ export function HomeView({
             />
           )}
         </div>
-        <div className="container hero-inner hero-foreground">
+
+        <div className="container hero-split-grid hero-foreground">
+          {/* LEFT 60%: Main Hero Content */}
           <motion.div
-            className="hero-copy"
+            className="hero-copy hero-col-main"
             initial="hidden"
             animate="visible"
             variants={{
@@ -262,7 +280,7 @@ export function HomeView({
 
             <motion.div variants={fadeUp} className="hero-stats-row">
               <div className="hero-stat-pill">
-                <span className="mono">{publications.length}+</span>
+                <span className="mono">{publications.length}</span>
                 <span>{t("Publications", "Yayın")}</span>
               </div>
               <div className="hero-stat-pill">
@@ -270,17 +288,124 @@ export function HomeView({
                 <span>{t("Active Studies", "Aktif Çalışma")}</span>
               </div>
               <div className="hero-stat-pill">
-                <span className="mono">{people.length}</span>
-                <span>{t("Researchers & Partners", "Araştırmacı & Ortak")}</span>
+                <span className="mono">{teamMembers.length}</span>
+                <span>{t("Researchers & Team", "Araştırmacı & Ekip")}</span>
               </div>
             </motion.div>
 
-            <motion.p variants={fadeUp} className="hero-proof" style={{ marginBlockEnd: 0 }}>
+            <motion.p
+              variants={fadeUp}
+              className="hero-proof"
+              style={{ marginBlockEnd: 0 }}
+            >
               {t(home.hero_proof_en, home.hero_proof_tr)} ·{" "}
               <Link href="/highlights">{t("Highlights", "Gündem")}</Link> ·{" "}
               <Link href="/publications">{t("Publications", "Yayınlar")}</Link>
             </motion.p>
           </motion.div>
+
+          {/* RIGHT 40%: News, Highlights & Announcements Panel */}
+          <motion.aside
+            className="hero-highlights-panel"
+            aria-label={t("News & Announcements", "Haberler & Duyurular")}
+            initial="hidden"
+            animate="visible"
+            custom={2}
+            variants={fadeUp}
+          >
+            <div className="hero-highlights-head">
+              <div className="hero-highlights-title-wrap">
+                <span className="pulse-dot" aria-hidden="true" />
+                <span className="sci-code" style={{ fontWeight: 700 }}>
+                  {t(
+                    highlightsConfig?.home_box_title_en ||
+                      "NEWS & ANNOUNCEMENTS",
+                    highlightsConfig?.home_box_title_tr ||
+                      "HABERLER & DUYURULAR"
+                  )}
+                </span>
+              </div>
+              <Link href="/highlights" className="hero-highlights-all mono">
+                <span>
+                  {t(
+                    highlightsConfig?.home_box_link_en || "All →",
+                    highlightsConfig?.home_box_link_tr || "Tümü →"
+                  )}
+                </span>
+              </Link>
+            </div>
+
+            <div className="hero-highlights-list">
+              {heroHighlights.length === 0 ? (
+                <p className="muted" style={{ fontSize: "13.5px", padding: "8px 4px" }}>
+                  {t(
+                    "No announcements published yet.",
+                    "Henüz yayımlanmış duyuru bulunmuyor."
+                  )}
+                </p>
+              ) : (
+                heroHighlights.map((hl, idx) => {
+                  const catDef = categoryLabelMap.get(hl.category);
+                  const catText = catDef
+                    ? t(catDef.label_en, catDef.label_tr)
+                    : hl.category;
+                  const isTopItem = idx === 0 || hl.is_featured;
+                  return (
+                    <Link
+                      key={hl.id}
+                      href={`/highlights#hl-${hl.id}`}
+                      className={`hero-hl-item ${isTopItem ? "is-featured" : ""}`}
+                    >
+                      <div className="hero-hl-item-body">
+                        <div className="meta-row">
+                          <span className="badge badge-accent">{catText}</span>
+                          {hl.is_featured && (
+                            <span className="badge">
+                              {t("Pinned", "Sabit")}
+                            </span>
+                          )}
+                          {(hl.date_iso || hl.date_display) && (
+                            <span
+                              className="mono muted"
+                              style={{ fontSize: "11px" }}
+                            >
+                              {hl.date_iso || hl.date_display}
+                            </span>
+                          )}
+                        </div>
+                        <div className="hero-hl-item-title">
+                          {t(hl.title_en, hl.title_tr)}
+                        </div>
+                        {idx === 0 && (hl.summary_en || hl.summary_tr) && (
+                          <p className="hero-hl-item-desc">
+                            {t(hl.summary_en, hl.summary_tr)}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowUpRight
+                        size={15}
+                        className="hero-hl-arrow"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hero-highlights-foot">
+              <Link href="/highlights" className="hero-highlights-cta">
+                <Newspaper size={13} aria-hidden="true" />
+                <span>
+                  {t(
+                    "Open all news & announcements",
+                    "Tüm haber ve duyuruları görüntüle"
+                  )}
+                </span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          </motion.aside>
         </div>
       </section>
 
@@ -308,7 +433,7 @@ export function HomeView({
               variants={fadeUp}
             >
               <Link
-                href="/people"
+                href={`/people#person-${leadScientist.id}`}
                 className="founder-badge-avatar-wrap"
                 aria-label={t(leadScientist.display_name_en, leadScientist.display_name_tr)}
               >
@@ -331,7 +456,7 @@ export function HomeView({
                   </span>
                 </div>
                 <div className="founder-badge-name">
-                  <Link href="/people">
+                  <Link href={`/people#person-${leadScientist.id}`}>
                     {t(leadScientist.display_name_en, leadScientist.display_name_tr)}
                   </Link>
                 </div>
@@ -353,7 +478,16 @@ export function HomeView({
                     <ArrowUpRight size={12} />
                   </a>
                 ))}
-                <Link href="/people" className="btn btn-sm btn-primary">
+                <Link
+                  href={`/publications?author=${leadScientist.id}`}
+                  className="btn btn-sm"
+                >
+                  <span>{t("Publications", "Yayınları")}</span>
+                </Link>
+                <Link
+                  href={`/people#person-${leadScientist.id}`}
+                  className="btn btn-sm btn-primary"
+                >
                   <span>{t("Lead Profile", "Profili İncele")}</span>
                   <ArrowRight size={13} />
                 </Link>
@@ -362,6 +496,9 @@ export function HomeView({
           </div>
         </section>
       )}
+
+      {/* 2.6) SWIPEABLE 3-ARTICLE SPOTLIGHT CAROUSEL (IMMEDIATELY BELOW LEAD SCIENTIST) */}
+      <SpotlightCarousel home={home} publications={publications} />
 
       {/* 3) METHODOLOGICAL INTRO */}
       <section className="page-section">
@@ -559,62 +696,9 @@ export function HomeView({
         </div>
       </section>
 
-      {/* 5.5) WIND WAKE RESEARCH SPOTLIGHT & BEHIND THE MARK */}
+      {/* 5.5) BEHIND THE MARK */}
       <section className="page-section">
-        <div className="container" style={{ display: "grid", gap: "28px" }}>
-          <motion.div
-            className="wind-spotlight-card"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={fadeUp}
-          >
-            <div className="wind-spotlight-copy">
-              <span className="sci-code" style={{ fontWeight: 700 }}>
-                {t("WIND ENERGY", "RÜZGÂR ENERJİSİ")}
-              </span>
-              <h2 className="wind-spotlight-title">
-                {lang === "tr" ? (
-                  <>
-                    Rüzgârın da <em>gölgesi</em> olur mu?
-                  </>
-                ) : (
-                  <>
-                    Can wind cast a <em>shadow?</em>
-                  </>
-                )}
-              </h2>
-              <p className="body-text" style={{ margin: 0 }}>
-                {t(
-                  "A turbine slows the wind behind it. How does this affect the best layout for the entire wind farm?",
-                  "Bir türbin arkasındaki rüzgârı yavaşlatır. Bu etkiyi hesaba katınca en iyi yerleşim nasıl değişir?"
-                )}
-              </p>
-              <div className="meta-row" style={{ marginTop: "6px" }}>
-                <Link href="/research-programs" className="btn btn-primary">
-                  <span>{t("Research areas", "Araştırma alanları")}</span>
-                  <ArrowUpRight size={15} />
-                </Link>
-                <Link href="/about#story" className="btn btn-ghost">
-                  <span>{t("Our story", "Hikâyemiz")}</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="wind-spotlight-art-wrap" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={
-                  theme === "dark"
-                    ? "/brand/Ruzgar-Gece.svg"
-                    : "/brand/Ruzgar-Acik.svg"
-                }
-                alt=""
-                className="wind-spotlight-art"
-              />
-            </div>
-          </motion.div>
-
+        <div className="container">
           <motion.div
             className="sci-card"
             initial="hidden"
@@ -624,7 +708,14 @@ export function HomeView({
           >
             <div className="brand-story-grid">
               <div>
-                <span className="sci-code" style={{ fontWeight: 700, display: "block", marginBottom: "14px" }}>
+                <span
+                  className="sci-code"
+                  style={{
+                    fontWeight: 700,
+                    display: "block",
+                    marginBottom: "14px",
+                  }}
+                >
                   {t("BEHIND THE MARK", "AMBLEMİN HİKÂYESİ")}
                 </span>
                 <OrigemusAnimatedMark
@@ -668,9 +759,10 @@ export function HomeView({
         </div>
       </section>
 
-      {/* 6) LIVE OUTPUTS + RESEARCH TEAM BENTO */}
+      {/* 6) RECENT PUBLICATIONS + CLICKABLE RESEARCH TEAM & AUTHORS BENTO */}
       <section className="page-section">
-        <div className="container bento-outputs">
+        <div className="container bento-outputs bento-outputs-balanced">
+          {/* Left: Recent Publications */}
           <motion.div
             className="sci-card"
             initial="hidden"
@@ -678,101 +770,76 @@ export function HomeView({
             viewport={{ once: true, amount: 0.2 }}
             variants={fadeUp}
           >
-            <div className="section-header" style={{ marginBottom: "8px" }}>
+            <div className="section-header" style={{ marginBottom: "6px" }}>
               <span className="sci-code">
-                {t(
-                  highlightsConfig?.home_box_title_en || "LATEST NEWS & HIGHLIGHTS",
-                  highlightsConfig?.home_box_title_tr || "SON HABERLER & GÜNDEM"
-                )}
+                <BookOpen
+                  size={12}
+                  style={{ display: "inline", marginRight: "6px" }}
+                  aria-hidden="true"
+                />
+                {t("RECENT PUBLICATIONS", "SON YAYINLAR")}
               </span>
-              <Link href="/highlights" className="mono" style={{ fontSize: "12px" }}>
-                {t(
-                  highlightsConfig?.home_box_link_en || "All highlights →",
-                  highlightsConfig?.home_box_link_tr || "Tüm gündem →"
-                )}
+              <Link
+                href="/publications"
+                className="mono"
+                style={{ fontSize: "12px" }}
+              >
+                {t("Full APA list →", "Tam APA liste →")}
               </Link>
             </div>
 
             <div style={{ display: "grid", gap: "10px" }}>
-              {recentHighlights.map((hl) => {
-                const catDef = categoryLabelMap.get(hl.category);
-                const catText = catDef
-                  ? t(catDef.label_en, catDef.label_tr)
-                  : hl.category;
+              {recentPubs.map((pub) => {
+                const parsed = extractFromApaCitation(
+                  t(pub.citation_en, pub.citation_tr),
+                  pub.year
+                );
                 return (
                   <Link
-                    key={hl.id}
-                    href={`/highlights#hl-${hl.id}`}
+                    key={pub.id}
+                    href={`/publications#${pub.anchor_id || `pub-${pub.id}`}`}
                     className="bento-list-row"
                   >
                     <div style={{ minWidth: 0 }}>
                       <div className="meta-row">
-                        <span className="badge badge-accent">{catText}</span>
-                        {hl.is_featured && (
-                          <span className="badge">{t("Pinned", "Sabit")}</span>
-                        )}
-                        {(hl.date_display || hl.date_iso) && (
-                          <span className="mono muted" style={{ fontSize: "11px" }}>
-                            {hl.date_iso || hl.date_display}
-                          </span>
-                        )}
+                        <span className="badge badge-accent">{pub.year}</span>
+                        <span className="badge">
+                          {t(pub.category_en, pub.category_tr)}
+                        </span>
                       </div>
                       <div
                         style={{
                           fontWeight: 700,
                           color: "var(--text-primary)",
                           marginTop: "4px",
-                          fontSize: "14px",
+                          fontSize: "13.5px",
+                          lineHeight: 1.4,
                         }}
                       >
-                        {t(hl.title_en, hl.title_tr)}
+                        {parsed.title ||
+                          t(pub.citation_en, pub.citation_tr).slice(0, 120)}
                       </div>
+                      {parsed.authors && (
+                        <div
+                          className="mono muted"
+                          style={{ fontSize: "11.5px", marginTop: "2px" }}
+                        >
+                          {parsed.authors}
+                        </div>
+                      )}
                     </div>
                     <ArrowUpRight
                       size={15}
                       style={{ flexShrink: 0, color: "var(--accent)" }}
+                      aria-hidden="true"
                     />
                   </Link>
                 );
               })}
             </div>
-
-            <div
-              style={{
-                borderTop: "1px solid var(--border-subtle)",
-                paddingTop: "12px",
-                marginTop: "6px",
-              }}
-            >
-              <div className="section-header" style={{ marginBottom: "8px" }}>
-                <span className="sci-code">RECENT PUBLICATIONS</span>
-                <Link
-                  href="/publications"
-                  className="mono"
-                  style={{ fontSize: "12px" }}
-                >
-                  {t("Full APA list →", "Tam APA liste →")}
-                </Link>
-              </div>
-              <div style={{ display: "grid", gap: "8px" }}>
-                {recentPubs.map((pub) => (
-                  <div
-                    key={pub.id}
-                    style={{ fontSize: "13px", color: "var(--text-secondary)" }}
-                  >
-                    <span className="badge" style={{ marginRight: "6px" }}>
-                      {pub.year}
-                    </span>
-                    {t(pub.citation_en, pub.citation_tr).slice(0, 140)}
-                    {t(pub.citation_en, pub.citation_tr).length > 140
-                      ? "…"
-                      : ""}
-                  </div>
-                ))}
-              </div>
-            </div>
           </motion.div>
 
+          {/* Right: Expanded & Clickable Authors & Team */}
           <motion.div
             className="sci-card team-bento-card"
             initial="hidden"
@@ -781,13 +848,20 @@ export function HomeView({
             custom={1}
             variants={fadeUp}
           >
-            <span className="sci-code">
-              <Users
-                size={12}
-                style={{ display: "inline", marginRight: "6px" }}
-              />
-              RESEARCH CORE & CONTRIBUTORS
-            </span>
+            <div className="section-header" style={{ marginBottom: "4px" }}>
+              <span className="sci-code">
+                <Users
+                  size={12}
+                  style={{ display: "inline", marginRight: "6px" }}
+                  aria-hidden="true"
+                />
+                {t("AUTHORS & RESEARCH TEAM", "YAZARLAR & ARAŞTIRMA EKİBİ")}
+              </span>
+              <span className="badge mono">
+                {teamMembers.length} {t("researchers", "araştırmacı")}
+              </span>
+            </div>
+
             <h3>
               {t(
                 "Academic Rigor Meets Applied Engineering",
@@ -796,39 +870,60 @@ export function HomeView({
             </h3>
             <p>
               {t(
-                "Led by Assist. Prof. Dr. Yunus Eroğlu with collaborators and graduate researchers across industrial engineering, computer vision, and AI decision systems.",
-                "Dr. Öğr. Üyesi Yunus Eroğlu liderliğinde; endüstri mühendisliği, bilgisayarlı görü ve yapay zekâ karar sistemleri alanlarındaki işbirlikçiler ve lisansüstü araştırmacılarla yürütülür."
+                "Click any researcher below to open their profile and browse their publications.",
+                "Profillerini ve kişiye özel yayınlarını incelemek için aşağıdaki araştırmacılara tıklayabilirsiniz."
               )}
             </p>
 
-            <div className="avatar-stack">
-              {teamMembers.map((person) => (
+            <div className="home-team-grid">
+              {visibleTeamMembers.map((person) => (
                 <Link
                   key={person.id}
-                  href="/people"
-                  className="avatar-stack-item"
-                  title={t(person.display_name_en, person.display_name_tr)}
+                  href={`/people#person-${person.id}`}
+                  className="home-person-chip"
                 >
                   <PersonAvatar
                     src={person.image_url}
                     alt={t(person.display_name_en, person.display_name_tr)}
                     name={person.name}
-                    className="avatar-stack-img"
+                    className="home-person-chip-avatar"
+                  />
+                  <div className="home-person-chip-info">
+                    <span className="home-person-chip-name">
+                      {t(person.display_name_en, person.display_name_tr)}
+                    </span>
+                    <span className="home-person-chip-role">
+                      {t(person.role_en, person.role_tr)}
+                    </span>
+                  </div>
+                  <ArrowUpRight
+                    size={13}
+                    className="home-person-chip-arrow"
+                    aria-hidden="true"
                   />
                 </Link>
               ))}
             </div>
 
-            <div className="avatar-names mono">
-              {teamMembers
-                .map((p) => p.name)
-                .slice(0, 6)
-                .join(" · ")}
-            </div>
+            {remainingTeamCount > 0 && (
+              <Link
+                href="/people"
+                className="mono"
+                style={{ fontSize: "12px", color: "var(--accent)" }}
+              >
+                +{remainingTeamCount}{" "}
+                {t("more researchers →", "araştırmacı daha →")}
+              </Link>
+            )}
 
-            <div className="meta-row" style={{ marginTop: "auto" }}>
+            <div className="meta-row" style={{ marginTop: "auto", paddingTop: "6px" }}>
               <Link href="/people" className="btn btn-primary btn-sm">
-                <span>{t("Meet the Team", "Ekibi Tanıyın")}</span>
+                <span>
+                  {t(
+                    `Meet All ${teamMembers.length} Researchers`,
+                    `Tüm Ekibi Gör (${teamMembers.length})`
+                  )}
+                </span>
                 <ArrowRight size={13} />
               </Link>
               <Link href="/contact" className="btn btn-sm">

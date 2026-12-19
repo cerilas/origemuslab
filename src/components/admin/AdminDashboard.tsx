@@ -17,6 +17,7 @@ import { OrigemusLogo } from "@/components/OrigemusLogo";
 import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
 import { HighlightsManager } from "./HighlightsManager";
+import { PeopleManager } from "./PeopleManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
 import { InboxManager, MediaManager, SecurityManager } from "./MediaAndInbox";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
@@ -474,7 +475,7 @@ export function AdminDashboard({
                   </strong>{" "}
                   <span className="badge badge-accent">{siteData.last_updated}</span>
                 </div>
-                <strong>{t("Live sync:", "Canlı senkronizasyon:")}</strong>{" "}
+                <strong>{t("Automatic updates:", "Otomatik güncelleme:")}</strong>{" "}
                 {t(
                   "Every edit, new record, deletion, or uploaded file automatically updates the site footer's 'Last updated' date. Posts added under 'News & Highlights' immediately update the Highlights page, the homepage news box, and the top announcement strip.",
                   "Yönetim panelinde yaptığınız her kayıt, düzenleme, silme veya dosya yükleme işlemi sitenin en altındaki 'Son güncelleme' tarihini otomatik olarak yeniler. 'Haberler & Gündem' sekmesine eklediğiniz içerikler ise anında Gündem sayfasını, ana sayfadaki haber kutusunu ve üst duyuru bandını günceller."
@@ -493,6 +494,7 @@ export function AdminDashboard({
               key={activeTab}
               section={activeTab}
               siteData={siteData}
+              counts={counts}
               onSaved={(next) => setSiteData(next)}
             />
           )}
@@ -501,7 +503,6 @@ export function AdminDashboard({
             activeTab === "projects" ||
             activeTab === "models" ||
             activeTab === "publications" ||
-            activeTab === "people" ||
             activeTab === "training") && (
             <CollectionManager
               key={activeTab}
@@ -509,6 +510,17 @@ export function AdminDashboard({
               onMutate={refreshSiteData}
               onCountChange={(n) =>
                 setCounts((prev) => ({ ...prev, [activeTab]: n }))
+              }
+            />
+          )}
+
+          {activeTab === "people" && (
+            <PeopleManager
+              siteData={siteData}
+              onSiteSaved={(next) => setSiteData(next)}
+              onMutate={refreshSiteData}
+              onCountChange={(n) =>
+                setCounts((prev) => ({ ...prev, people: n }))
               }
             />
           )}

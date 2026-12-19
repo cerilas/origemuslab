@@ -9,9 +9,48 @@ import {
   OrigemusMarkStage,
 } from "@/components/OrigemusLogo";
 import { defaultScopeCover } from "@/lib/default-covers";
-import type { AboutSettings } from "@/lib/types";
+import type {
+  AboutMetricSource,
+  AboutSettings,
+  LiveSiteCounts,
+} from "@/lib/types";
 
-export function AboutView({ about }: { about: AboutSettings }) {
+function resolveAboutMetricValue(
+  metric: { value: string; auto_source?: AboutMetricSource },
+  liveCounts?: LiveSiteCounts
+): string {
+  if (!liveCounts || !metric.auto_source || metric.auto_source === "manual") {
+    return metric.value;
+  }
+  switch (metric.auto_source) {
+    case "publications":
+      return String(liveCounts.publications);
+    case "programs":
+      return String(liveCounts.programs);
+    case "projects":
+      return String(liveCounts.projects);
+    case "models":
+      return String(liveCounts.models);
+    case "people":
+      return String(liveCounts.people);
+    case "highlights":
+      return String(liveCounts.highlights);
+    case "training":
+      return String(liveCounts.training);
+    case "latest_year":
+      return liveCounts.updatedYear;
+    default:
+      return metric.value;
+  }
+}
+
+export function AboutView({
+  about,
+  liveCounts,
+}: {
+  about: AboutSettings;
+  liveCounts?: LiveSiteCounts;
+}) {
   const { lang, t } = useLang();
 
   return (
@@ -48,7 +87,9 @@ export function AboutView({ about }: { about: AboutSettings }) {
           <div className="grid-4 mt-4" aria-label="Origemus in numbers">
             {about.metrics.map((m, idx) => (
               <div key={idx} className="metric-card">
-                <div className="metric-val">{m.value}</div>
+                <div className="metric-val">
+                  {resolveAboutMetricValue(m, liveCounts)}
+                </div>
                 <div className="metric-label">
                   {t(m.label_en, m.label_tr)}
                 </div>

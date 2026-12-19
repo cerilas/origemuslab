@@ -19,7 +19,8 @@ interface FieldDef {
     | "badges"
     | "simpleBadges"
     | "bullets"
-    | "image";
+    | "image"
+    | "authorIds";
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
@@ -184,6 +185,7 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
         },
       ],
       focus_tags: [],
+      author_ids: [],
       links: [],
       note_en: "",
       note_tr: "",
@@ -214,6 +216,11 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
       { key: "citation_tr", label: "APA Citation (TR)", type: "textarea" },
       { key: "badges", label: "Metadata Badges", type: "badges" },
       { key: "focus_tags", label: "Focus Tags (comma-separated)", type: "tags" },
+      {
+        key: "author_ids",
+        label: "Linked Team Authors / İlişkili Ekip Yazarları (APA künyesi de otomatik eşleşir)",
+        type: "authorIds",
+      },
       { key: "links", label: "External Links (DOI, PDF, etc.)", type: "links" },
       { key: "anchor_id", label: "Link Code (optional)", type: "text" },
       { key: "note_en", label: "Footer Note (EN)", type: "text" },
@@ -250,12 +257,16 @@ const SCHEMAS: Record<CollectionKey, CollectionSchema> = {
     fields: [
       {
         key: "group_slug",
-        label: "Group",
+        label: "Classification / Sınıflandırma",
         type: "select",
         options: [
-          { value: "lead", label: "Founder & Lead" },
-          { value: "collaborators", label: "Collaborators & Partners" },
-          { value: "graduate", label: "Graduate Contributors" },
+          { value: "lead", label: "Founder & Lead / Kurucu & Baş Araştırmacı" },
+          { value: "faculty", label: "Academic Researchers & Faculty / Akademik Ekip" },
+          { value: "collaborators", label: "Collaborators & Partners / İşbirlikçileri & Ortaklar" },
+          { value: "phd", label: "Doctoral (PhD) Researchers / Doktora Araştırmacıları" },
+          { value: "graduate", label: "Graduate (MSc) Contributors / Yüksek Lisans" },
+          { value: "students", label: "Student Researchers / Öğrenci Araştırmacılar" },
+          { value: "alumni", label: "Alumni / Mezunlar" },
         ],
       },
       { key: "name", label: "Short Name", type: "text" },
@@ -419,6 +430,9 @@ export function CollectionManager({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
+  const [teamOptions, setTeamOptions] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const delDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -441,6 +455,34 @@ export function CollectionManager({
         }
       })
       .catch(() => {});
+    if (collection === "publications") {
+      fetch("/api/admin/people")
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            data: {
+              items: Array<{ id: number; name: string; display_name_tr?: string }>;
+            } | null
+          ) => {
+            if (active && data?.items) {
+              setTeamOptions(
+                data.items
+                  .filter(
+                    (p) =>
+                      !String(p.name || "")
+                        .toLowerCase()
+                        .includes("partner")
+                  )
+                  .map((p) => ({
+                    id: Number(p.id),
+                    name: String(p.display_name_tr || p.name),
+                  }))
+              );
+            }
+          }
+        )
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
@@ -824,6 +866,64 @@ export function CollectionManager({
                           )
                         }
                       />
+                    </div>
+                  );
+                }
+
+                if (field.type === "authorIds") {
+                  const selectedIds = Array.isArray(val)
+                    ? (val as number[]).map(Number)
+                    : [];
+                  return (
+                    <div key={field.key} className="field-group">
+                      <span className="field-label">{field.label}</span>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "8px",
+                          padding: "10px",
+                          borderRadius: "var(--radius-sm)",
+                          border: "1px solid var(--border-subtle)",
+                          background: "var(--bg-base)",
+                        }}
+                      >
+                        {teamOptions.length === 0 ? (
+                          <span className="muted" style={{ fontSize: "12px" }}>
+                            {t(
+                              "Authors in APA citation are matched automatically.",
+                              "APA künyesindeki yazar isimleri otomatik eşleştirilir."
+                            )}
+                          </span>
+                        ) : (
+                          teamOptions.map((person) => {
+                            const checked = selectedIds.includes(person.id);
+                            return (
+                              <label
+                                key={person.id}
+                                className={`chip ${checked ? "is-active" : ""}`}
+                                style={{ cursor: "pointer", userSelect: "none" }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    const next = e.target.checked
+                                      ? Array.from(
+                                          new Set([...selectedIds, person.id])
+                                        )
+                                      : selectedIds.filter(
+                                          (id) => id !== person.id
+                                        );
+                                    updateField(field.key, next);
+                                  }}
+                                />
+                                <span>{person.name}</span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
                   );
                 }

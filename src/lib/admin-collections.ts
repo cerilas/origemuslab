@@ -90,6 +90,7 @@ export const COLLECTION_CONFIGS: Record<CollectionKey, CollectionConfig> = {
       { name: "citation_tr", type: "string", defaultValue: "" },
       { name: "badges", type: "json", defaultValue: [] },
       { name: "focus_tags", type: "json", defaultValue: [] },
+      { name: "author_ids", type: "json", defaultValue: [] },
       { name: "links", type: "json", defaultValue: [] },
       { name: "note_en", type: "string", defaultValue: "" },
       { name: "note_tr", type: "string", defaultValue: "" },

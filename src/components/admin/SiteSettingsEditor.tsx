@@ -3,13 +3,17 @@
 import React, { useEffect, useState } from "react";
 import { Mail, Plus, Save, Send, Trash2, Upload } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import { extractFromApaCitation } from "@/lib/author-publications";
 import type {
+  AboutMetricSource,
   AboutSettings,
   FullSiteData,
   GlobalSettings,
   HomeSettings,
+  HomeSpotlightSlide,
   PageMetaBlock,
   PagesMetaSettings,
+  PublicationItem,
 } from "@/lib/types";
 
 type SettingsSection = "global" | "home" | "about" | "pages_meta";
@@ -79,10 +83,20 @@ function DualInput({
 export function SiteSettingsEditor({
   section,
   siteData,
+  counts,
   onSaved,
 }: {
   section: SettingsSection;
   siteData: FullSiteData;
+  counts?: {
+    programs: number;
+    projects: number;
+    models: number;
+    publications: number;
+    people: number;
+    training: number;
+    highlights: number;
+  };
   onSaved: (next: FullSiteData) => void;
 }) {
   const { t } = useLang();
@@ -92,6 +106,7 @@ export function SiteSettingsEditor({
   const [pagesVal, setPagesVal] = useState<PagesMetaSettings>(
     siteData.pages_meta
   );
+  const [pubList, setPubList] = useState<PublicationItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [mailEnvStatus, setMailEnvStatus] = useState<{
@@ -102,6 +117,22 @@ export function SiteSettingsEditor({
     ok: boolean;
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (section !== "home") return;
+    let active = true;
+    fetch("/api/admin/publications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { items: PublicationItem[] } | null) => {
+        if (active && d?.items) {
+          setPubList(d.items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [section]);
 
   useEffect(() => {
     if (section !== "global") return;
@@ -511,6 +542,68 @@ export function SiteSettingsEditor({
   }
 
   if (section === "home") {
+    const journalFirst = [
+      ...pubList.filter((p) => p.pub_type === "journal"),
+      ...pubList.filter((p) => p.pub_type !== "journal"),
+    ];
+    const currentSlides: HomeSpotlightSlide[] = [0, 1, 2].map((idx) => {
+      const existing = homeVal.spotlight_slides?.[idx];
+      if (existing) return existing;
+      const fb = journalFirst[idx];
+      return {
+        publication_id: fb?.id ?? null,
+        kicker_en: idx === 0 ? "WIND ENERGY · FEATURED ARTICLE" : "",
+        kicker_tr: idx === 0 ? "RÜZGÂR ENERJİSİ · SEÇİLMİŞ MAKALE" : "",
+        title_en: "",
+        title_tr: "",
+        summary_en:
+          idx === 0
+            ? "A turbine slows the wind behind it. How does this affect the best layout for the entire wind farm?"
+            : "",
+        summary_tr:
+          idx === 0
+            ? "Bir türbin arkasındaki rüzgârı yavaşlatır. Bu etkiyi hesaba katınca en iyi yerleşim nasıl değişir?"
+            : "",
+        visual_mode: idx === 0 ? "wind" : "cover",
+        custom_image_url: "",
+      };
+    });
+
+    const updateSlide = (idx: number, patch: Partial<HomeSpotlightSlide>) => {
+      const next = [...currentSlides];
+      next[idx] = { ...next[idx], ...patch };
+      setHomeVal({ ...homeVal, spotlight_slides: next });
+    };
+
+    const handleSelectPublication = (idx: number, pubIdRaw: string) => {
+      const pubId = pubIdRaw ? Number(pubIdRaw) : null;
+      const chosen = pubId ? pubList.find((p) => p.id === pubId) : null;
+      if (!chosen) {
+        updateSlide(idx, { publication_id: null });
+        return;
+      }
+      const parsedEn = extractFromApaCitation(chosen.citation_en, chosen.year);
+      const parsedTr = extractFromApaCitation(
+        chosen.citation_tr || chosen.citation_en,
+        chosen.year
+      );
+      updateSlide(idx, {
+        publication_id: chosen.id,
+        kicker_en: `${chosen.category_en || "Selected Article"} · ${chosen.year}`,
+        kicker_tr: `${chosen.category_tr || "Seçilmiş Makale"} · ${chosen.year}`,
+        title_en: parsedEn.title || "",
+        title_tr: parsedTr.title || "",
+        summary_en:
+          [parsedEn.venue, parsedEn.authors ? `Authors: ${parsedEn.authors}` : ""]
+            .filter(Boolean)
+            .join(" — ") || "",
+        summary_tr:
+          [parsedTr.venue, parsedTr.authors ? `Yazarlar: ${parsedTr.authors}` : ""]
+            .filter(Boolean)
+            .join(" — ") || "",
+      });
+    };
+
     return (
       <div style={{ display: "grid", gap: "18px" }}>
         <div className="section-header">
@@ -529,6 +622,229 @@ export function SiteSettingsEditor({
         </div>
 
         {status && <div className="callout-note">{status}</div>}
+
+        {/* Featured 3 Articles Carousel Selector */}
+        <div className="sci-card" style={{ display: "grid", gap: "14px" }}>
+          <div>
+            <span className="sci-code">
+              {t(
+                "FEATURED 3-ARTICLE CAROUSEL (BELOW LEAD SCIENTIST)",
+                "SEÇİLMİŞ 3 MAKALE VİTRİNİ (BAŞ ARAŞTIRMACI ALTI KAYDIRILABİLİR ALAN)"
+              )}
+            </span>
+            <p className="muted" style={{ fontSize: "12.5px", marginTop: "4px" }}>
+              {t(
+                "Choose the 3 articles displayed in the swipeable spotlight showcase right below the Lead Scientist section. Selecting a publication auto-fills its title and citation summary.",
+                "Baş Araştırmacı (Lead Scientist) kutusunun hemen altındaki kaydırılabilir vitrinde gösterilecek 3 makaleyi seçin. Listeden bir yayın seçtiğinizde başlık ve özet otomatik doldurulur; dilerseniz özel soru/başlık yazabilirsiniz."
+              )}
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gap: "12px" }}>
+            {currentSlides.map((slide, idx) => (
+              <div
+                key={idx}
+                className="sci-card"
+                style={{ background: "var(--bg-base)", padding: "14px" }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "8px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span className="badge badge-accent mono">
+                    {t(`ARTICLE SLIDE #${idx + 1}`, `${idx + 1}. MAKALE SLAYTI`)}
+                  </span>
+                </div>
+
+                <div className="grid-2">
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Select Publication", "Yayınlardan Makale Seçin")}
+                    </label>
+                    <select
+                      className="select"
+                      value={slide.publication_id ? String(slide.publication_id) : ""}
+                      onChange={(e) =>
+                        handleSelectPublication(idx, e.target.value)
+                      }
+                    >
+                      <option value="">
+                        {t("— Select a publication —", "— Bir makale / yayın seçin —")}
+                      </option>
+                      {pubList.map((pub) => {
+                        const parsed = extractFromApaCitation(
+                          pub.citation_en,
+                          pub.year
+                        );
+                        const label = `[${pub.year}] ${
+                          parsed.title || pub.citation_en
+                        }`.slice(0, 95);
+                        return (
+                          <option key={pub.id} value={String(pub.id)}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Slide Visual Style", "Slayt Görseli")}
+                    </label>
+                    <select
+                      className="select"
+                      value={slide.visual_mode || "cover"}
+                      onChange={(e) =>
+                        updateSlide(idx, {
+                          visual_mode: e.target.value as
+                            | "wind"
+                            | "cover"
+                            | "custom",
+                        })
+                      }
+                    >
+                      <option value="cover">
+                        {t(
+                          "Publication Cover Image",
+                          "Seçili Makalenin Kapak Görseli"
+                        )}
+                      </option>
+                      <option value="wind">
+                        {t(
+                          "Origemus Wind Wake Illustration",
+                          "Kurumsal Rüzgâr Gölgesi İllüstrasyonu"
+                        )}
+                      </option>
+                      <option value="custom">
+                        {t("Custom Image URL / Upload", "Özel Görsel Yükle")}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                {slide.visual_mode === "custom" && (
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Custom Slide Image", "Özel Slayt Görseli")}
+                    </label>
+                    <div className="admin-inline-row">
+                      <input
+                        className="input"
+                        value={slide.custom_image_url || ""}
+                        placeholder="/uploads/..."
+                        onChange={(e) =>
+                          updateSlide(idx, { custom_image_url: e.target.value })
+                        }
+                      />
+                      <label className="btn btn-sm" style={{ cursor: "pointer" }}>
+                        <Upload size={13} />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="visually-hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const fd = new FormData();
+                            fd.append("file", file);
+                            const res = await fetch("/api/media", {
+                              method: "POST",
+                              body: fd,
+                            });
+                            if (res.ok) {
+                              const data = (await res.json()) as { url: string };
+                              updateSlide(idx, { custom_image_url: data.url });
+                            }
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                <DualInput
+                  label={t(
+                    "Top Badge / Kicker (optional)",
+                    "Üst Etiket (opsiyonel, boşsa yayın türünden gelir)"
+                  )}
+                  valEn={slide.kicker_en || ""}
+                  valTr={slide.kicker_tr || ""}
+                  onChangeEn={(v) => updateSlide(idx, { kicker_en: v })}
+                  onChangeTr={(v) => updateSlide(idx, { kicker_tr: v })}
+                />
+
+                <DualInput
+                  label={t(
+                    "Headline / Question (leave blank to use article title)",
+                    "Vitrin Başlığı (boş bırakılırsa makale başlığı gösterilir)"
+                  )}
+                  valEn={slide.title_en || ""}
+                  valTr={slide.title_tr || ""}
+                  onChangeEn={(v) => updateSlide(idx, { title_en: v })}
+                  onChangeTr={(v) => updateSlide(idx, { title_tr: v })}
+                />
+
+                <DualInput
+                  label={t(
+                    "Short Summary (leave blank for citation summary)",
+                    "Kısa Açıklama (boş bırakılırsa yazar ve dergi özeti gösterilir)"
+                  )}
+                  valEn={slide.summary_en || ""}
+                  valTr={slide.summary_tr || ""}
+                  multiline
+                  onChangeEn={(v) => updateSlide(idx, { summary_en: v })}
+                  onChangeTr={(v) => updateSlide(idx, { summary_tr: v })}
+                />
+              </div>
+            ))}
+          </div>
+
+          <DualInput
+            label={t(
+              "Bottom CTA Button ('See all research areas')",
+              "Alt Buton Yazısı ('Tüm araştırma alanlarını gör')"
+            )}
+            valEn={homeVal.spotlight_all_areas_en || "See all research areas"}
+            valTr={
+              homeVal.spotlight_all_areas_tr || "Tüm araştırma alanlarını gör"
+            }
+            onChangeEn={(v) =>
+              setHomeVal({ ...homeVal, spotlight_all_areas_en: v })
+            }
+            onChangeTr={(v) =>
+              setHomeVal({ ...homeVal, spotlight_all_areas_tr: v })
+            }
+          />
+
+          <div className="field-group" style={{ maxWidth: "300px" }}>
+            <label className="field-label">
+              {t(
+                "Homepage Authors & Team Limit",
+                "Ana Sayfa Yazarlar & Ekip Gösterim Limiti"
+              )}
+            </label>
+            <input
+              type="number"
+              min={8}
+              max={60}
+              className="input"
+              value={homeVal.home_team_limit || 24}
+              onChange={(e) =>
+                setHomeVal({
+                  ...homeVal,
+                  home_team_limit: Math.max(8, Number(e.target.value) || 24),
+                })
+              }
+            />
+          </div>
+        </div>
 
         <DualInput
           label="Hero Kicker"
@@ -818,42 +1134,206 @@ export function SiteSettingsEditor({
         />
 
         <div style={{ display: "grid", gap: "10px" }}>
-          <span className="field-label">Numbers / Metrics Strip</span>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "8px",
+            }}
+          >
+            <div>
+              <span className="field-label">
+                {t(
+                  "Numbers / Metrics Strip (Auto-Updating)",
+                  "Rakamlarla Origemus Sayaçları (Otomatik Güncellenir)"
+                )}
+              </span>
+              <p className="muted" style={{ fontSize: "12px", marginTop: "2px" }}>
+                {t(
+                  "Counters connected to an automatic source update live whenever records are added or removed.",
+                  "Otomatik kaynağa bağlı sayaçlar; yayın, proje, araştırma alanı veya ekip üyesi eklendiğinde/silindiğinde canlı olarak güncellenir."
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() =>
+                setAboutVal({
+                  ...aboutVal,
+                  metrics: [
+                    ...aboutVal.metrics,
+                    {
+                      value: "10",
+                      label_en: "Researchers",
+                      label_tr: "Araştırmacı",
+                      auto_source: "people",
+                    },
+                  ],
+                })
+              }
+            >
+              <Plus size={12} /> {t("Add Counter", "Sayaç Ekle")}
+            </button>
+          </div>
+
           <div className="grid-2">
-            {aboutVal.metrics.map((m, idx) => (
-              <div key={idx} className="sci-card">
-                <input
-                  className="input mono"
-                  placeholder="Value (e.g. 12+)"
-                  value={m.value}
-                  onChange={(e) => {
-                    const next = [...aboutVal.metrics];
-                    next[idx] = { ...m, value: e.target.value };
-                    setAboutVal({ ...aboutVal, metrics: next });
-                  }}
-                />
-                <input
-                  className="input"
-                  placeholder="Label EN"
-                  value={m.label_en}
-                  onChange={(e) => {
-                    const next = [...aboutVal.metrics];
-                    next[idx] = { ...m, label_en: e.target.value };
-                    setAboutVal({ ...aboutVal, metrics: next });
-                  }}
-                />
-                <input
-                  className="input"
-                  placeholder="Label TR"
-                  value={m.label_tr}
-                  onChange={(e) => {
-                    const next = [...aboutVal.metrics];
-                    next[idx] = { ...m, label_tr: e.target.value };
-                    setAboutVal({ ...aboutVal, metrics: next });
-                  }}
-                />
-              </div>
-            ))}
+            {aboutVal.metrics.map((m, idx) => {
+              const src: AboutMetricSource = m.auto_source || "manual";
+              const previewVal =
+                src === "publications"
+                  ? counts?.publications
+                  : src === "programs"
+                  ? counts?.programs
+                  : src === "projects"
+                  ? counts?.projects
+                  : src === "models"
+                  ? counts?.models
+                  : src === "people"
+                  ? counts?.people
+                  : src === "highlights"
+                  ? counts?.highlights
+                  : src === "training"
+                  ? counts?.training
+                  : src === "latest_year"
+                  ? siteData.last_updated.slice(0, 4)
+                  : undefined;
+
+              return (
+                <div key={idx} className="sci-card">
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <span className="badge badge-accent mono">
+                      {src === "manual"
+                        ? t("Manual", "Manuel")
+                        : `${t("Live:", "Canlı:")} ${previewVal ?? "Auto"}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={t("Remove counter", "Sayacı sil")}
+                      onClick={() =>
+                        setAboutVal({
+                          ...aboutVal,
+                          metrics: aboutVal.metrics.filter((_, i) => i !== idx),
+                        })
+                      }
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Counter Source", "Veri Kaynağı")}
+                    </label>
+                    <select
+                      className="select"
+                      value={src}
+                      onChange={(e) => {
+                        const next = [...aboutVal.metrics];
+                        next[idx] = {
+                          ...m,
+                          auto_source: e.target.value as AboutMetricSource,
+                        };
+                        setAboutVal({ ...aboutVal, metrics: next });
+                      }}
+                    >
+                      <option value="publications">
+                        {t("Auto: Publications Count", "Otomatik: Yayın Sayısı")}
+                      </option>
+                      <option value="programs">
+                        {t(
+                          "Auto: Research Programs Count",
+                          "Otomatik: Araştırma Programı Sayısı"
+                        )}
+                      </option>
+                      <option value="projects">
+                        {t(
+                          "Auto: Projects & Demos Count",
+                          "Otomatik: Proje & Demo Sayısı"
+                        )}
+                      </option>
+                      <option value="models">
+                        {t(
+                          "Auto: Model Library Count",
+                          "Otomatik: Model Kütüphanesi Sayısı"
+                        )}
+                      </option>
+                      <option value="people">
+                        {t(
+                          "Auto: Team & Researchers Count",
+                          "Otomatik: Ekip & Araştırmacı Sayısı"
+                        )}
+                      </option>
+                      <option value="highlights">
+                        {t(
+                          "Auto: News & Highlights Count",
+                          "Otomatik: Haber & Gündem Sayısı"
+                        )}
+                      </option>
+                      <option value="training">
+                        {t(
+                          "Auto: Training & Consulting Count",
+                          "Otomatik: Eğitim & Danışmanlık Sayısı"
+                        )}
+                      </option>
+                      <option value="latest_year">
+                        {t(
+                          "Auto: Latest Update Year",
+                          "Otomatik: Son Güncelleme Yılı"
+                        )}
+                      </option>
+                      <option value="manual">
+                        {t("Manual Custom Text", "Manuel (Özel Değer)")}
+                      </option>
+                    </select>
+                  </div>
+
+                  {src === "manual" && (
+                    <input
+                      className="input mono"
+                      placeholder="Value (e.g. 12+)"
+                      value={m.value}
+                      onChange={(e) => {
+                        const next = [...aboutVal.metrics];
+                        next[idx] = { ...m, value: e.target.value };
+                        setAboutVal({ ...aboutVal, metrics: next });
+                      }}
+                    />
+                  )}
+
+                  <input
+                    className="input"
+                    placeholder="Label EN"
+                    value={m.label_en}
+                    onChange={(e) => {
+                      const next = [...aboutVal.metrics];
+                      next[idx] = { ...m, label_en: e.target.value };
+                      setAboutVal({ ...aboutVal, metrics: next });
+                    }}
+                  />
+                  <input
+                    className="input"
+                    placeholder="Label TR"
+                    value={m.label_tr}
+                    onChange={(e) => {
+                      const next = [...aboutVal.metrics];
+                      next[idx] = { ...m, label_tr: e.target.value };
+                      setAboutVal({ ...aboutVal, metrics: next });
+                    }}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 
