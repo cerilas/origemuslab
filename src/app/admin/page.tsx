@@ -13,6 +13,7 @@ import {
   getResearchPrograms,
   getTrainingItems,
 } from "@/db/queries";
+import { listCoursePackages } from "@/lib/course-packages";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { LoadingSkeleton } from "@/components/LoadingSkeleton";
 import {
@@ -56,6 +57,7 @@ async function AdminLoader() {
           people: 0,
           training: 0,
           highlights: 0,
+          courses: 0,
           messagesNew: 0,
         }}
       />
@@ -71,6 +73,7 @@ async function AdminLoader() {
     people,
     training,
     highlights,
+    courses,
     messages,
   ] = await Promise.all([
     getPublicSiteData(),
@@ -81,6 +84,7 @@ async function AdminLoader() {
     getPeople(true),
     getTrainingItems(true),
     getHighlights(true),
+    listCoursePackages(true),
     getContactMessages(),
   ]);
 
@@ -97,6 +101,7 @@ async function AdminLoader() {
         people: people.length,
         training: training.length,
         highlights: highlights.length,
+        courses: courses.length,
         messagesNew: messages.filter((m) => m.status === "new").length,
       }}
     />

@@ -188,6 +188,7 @@ export async function getSiteSettings(): Promise<FullSiteData> {
          UNION ALL SELECT MAX(updated_at) FROM people
          UNION ALL SELECT MAX(updated_at) FROM training_items
          UNION ALL SELECT MAX(updated_at) FROM highlights
+         UNION ALL SELECT MAX(updated_at) FROM course_packages
          UNION ALL SELECT MAX(created_at) FROM media_assets
        ) AS all_updates`
     ),
@@ -331,6 +332,20 @@ export async function getPublications(includeUnpublished = false): Promise<Publi
   return rows;
 }
 
+export async function getPublicationById(
+  id: number,
+  includeUnpublished = false
+): Promise<PublicationItem | null> {
+  await connection();
+  await ensureDbReady();
+  const pubClause = includeUnpublished ? "" : "AND is_published = TRUE";
+  const { rows } = await query<PublicationItem>(
+    `SELECT * FROM publications WHERE id = $1 ${pubClause} LIMIT 1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
 export async function getPeople(includeUnpublished = false): Promise<PersonItem[]> {
   await connection();
   await ensureDbReady();
@@ -365,6 +380,20 @@ export async function getHighlights(includeUnpublished = false): Promise<Highlig
               id DESC`
   );
   return rows;
+}
+
+export async function getHighlightById(
+  id: number,
+  includeUnpublished = false
+): Promise<HighlightItem | null> {
+  await connection();
+  await ensureDbReady();
+  const pubClause = includeUnpublished ? "" : "AND is_published = TRUE";
+  const { rows } = await query<HighlightItem>(
+    `SELECT * FROM highlights WHERE id = $1 ${pubClause} LIMIT 1`,
+    [id]
+  );
+  return rows[0] ?? null;
 }
 
 export async function getMediaAssets(): Promise<MediaAssetMeta[]> {

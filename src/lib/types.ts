@@ -381,6 +381,64 @@ export interface PeopleConfig {
   groups: PeopleGroupDef[];
 }
 
+export interface CourseValidationCheck {
+  id: string;
+  ok: boolean;
+  warning?: boolean;
+  label_en: string;
+  label_tr: string;
+  detail_en: string;
+  detail_tr: string;
+}
+
+export interface CourseValidationReport {
+  valid: boolean;
+  detectedTitle?: string;
+  entryFile: string;
+  strippedRootFolder?: string | null;
+  counts: {
+    totalFiles: number;
+    htmlFiles: number;
+    scriptAndStyleFiles: number;
+    pdfAndDocFiles: number;
+    imageAndMediaFiles: number;
+  };
+  missingAssets: string[];
+  checks: CourseValidationCheck[];
+  checkedAt: string;
+}
+
+export interface CoursePackageItem {
+  id: number;
+  slug: string;
+  course_code: string;
+  title_en: string;
+  title_tr: string;
+  description_en: string;
+  description_tr: string;
+  term_en: string;
+  term_tr: string;
+  entry_file: string;
+  source_zip_name: string;
+  file_count: number;
+  total_bytes: number;
+  validation_report: CourseValidationReport;
+  is_published: boolean;
+  is_listed: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CoursePackageFileMeta {
+  id: number;
+  file_path: string;
+  mime_type: string;
+  size_bytes: number;
+  is_editable_text: boolean;
+  updated_at: string;
+}
+
 export interface FullSiteData {
   global: GlobalSettings;
   home: HomeSettings;

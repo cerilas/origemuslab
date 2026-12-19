@@ -20,6 +20,7 @@ import { OrigemusAnimatedMark } from "@/components/OrigemusLogo";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { SpotlightCarousel } from "@/components/SpotlightCarousel";
 import Antigravity from "@/components/Antigravity";
+import { defaultPublicationCover } from "@/lib/default-covers";
 import {
   extractFromApaCitation,
   isOrganizationPerson,
@@ -353,7 +354,7 @@ export function HomeView({
                   return (
                     <Link
                       key={hl.id}
-                      href={`/highlights#hl-${hl.id}`}
+                      href={`/highlights/${hl.id}`}
                       className={`hero-hl-item ${isTopItem ? "is-featured" : ""}`}
                     >
                       <div className="hero-hl-item-body">
@@ -794,46 +795,73 @@ export function HomeView({
                   t(pub.citation_en, pub.citation_tr),
                   pub.year
                 );
+                const cover =
+                  pub.cover_image ||
+                  defaultPublicationCover(pub.pub_type, pub.citation_en);
+                const primaryExt = (pub.links || []).find((l) => l.external);
                 return (
-                  <Link
-                    key={pub.id}
-                    href={`/publications#${pub.anchor_id || `pub-${pub.id}`}`}
-                    className="bento-list-row"
-                  >
-                    <div style={{ minWidth: 0 }}>
+                  <article key={pub.id} className="home-recent-pub-card">
+                    <Link
+                      href={`/publications/${pub.id}`}
+                      className="home-recent-pub-cover"
+                      aria-label={parsed.title || t(pub.citation_en, pub.citation_tr)}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={cover}
+                        alt={t(pub.category_en, pub.category_tr)}
+                      />
+                    </Link>
+
+                    <div className="home-recent-pub-body">
                       <div className="meta-row">
-                        <span className="badge badge-accent">{pub.year}</span>
+                        <span className="badge badge-accent mono">{pub.year}</span>
                         <span className="badge">
                           {t(pub.category_en, pub.category_tr)}
                         </span>
                       </div>
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          color: "var(--text-primary)",
-                          marginTop: "4px",
-                          fontSize: "13.5px",
-                          lineHeight: 1.4,
-                        }}
+
+                      <Link
+                        href={`/publications/${pub.id}`}
+                        className="home-recent-pub-title"
                       >
                         {parsed.title ||
                           t(pub.citation_en, pub.citation_tr).slice(0, 120)}
-                      </div>
+                      </Link>
+
                       {parsed.authors && (
                         <div
                           className="mono muted"
-                          style={{ fontSize: "11.5px", marginTop: "2px" }}
+                          style={{ fontSize: "11.5px" }}
                         >
                           {parsed.authors}
                         </div>
                       )}
+
+                      <div className="meta-row" style={{ marginTop: "2px" }}>
+                        <Link
+                          href={`/publications/${pub.id}`}
+                          className="home-pub-action-link"
+                        >
+                          <span>{t("Open Article", "Makaleyi Aç")}</span>
+                          <ArrowRight size={12} aria-hidden="true" />
+                        </Link>
+                        {primaryExt && (
+                          <a
+                            href={primaryExt.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="home-pub-action-link is-muted"
+                          >
+                            <span>
+                              {t(primaryExt.label_en, primaryExt.label_tr)}
+                            </span>
+                            <ArrowUpRight size={12} aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <ArrowUpRight
-                      size={15}
-                      style={{ flexShrink: 0, color: "var(--accent)" }}
-                      aria-hidden="true"
-                    />
-                  </Link>
+                  </article>
                 );
               })}
             </div>

@@ -82,7 +82,7 @@ export function HighlightStrip({
         </p>
 
         <div className="hl-actions">
-          <Link className="hl-link" href={`/highlights#hl-${latest.id}`}>
+          <Link className="hl-link" href={`/highlights/${latest.id}`}>
             <span>{ctaText}</span>
             <ArrowRight size={13} />
           </Link>

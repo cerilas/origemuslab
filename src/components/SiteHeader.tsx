@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Cpu,
   FileText,
+  GraduationCap,
   Layers,
   Menu,
   Moon,
@@ -75,6 +76,14 @@ const OUTPUTS_MENU: NavDropdownItem[] = [
     descTr: "Son güncellemeler, duyurular, etkinlikler & çağrılar",
     icon: <Sparkles size={16} />,
   },
+  {
+    href: "/courses",
+    en: "Courses & Modules",
+    tr: "Dersler & Modüller",
+    descEn: "Interactive study portals, labs & courseware",
+    descTr: "Etkileşimli ders portalları, lab ve çalışma modülleri",
+    icon: <GraduationCap size={16} />,
+  },
 ];
 
 const MOBILE_GROUPS: Array<{
@@ -113,6 +122,7 @@ const MOBILE_GROUPS: Array<{
     links: [
       { href: "/publications", en: "Publications", tr: "Yayınlar" },
       { href: "/highlights", en: "Highlights", tr: "Gündem" },
+      { href: "/courses", en: "Courses & Modules", tr: "Dersler & Modüller" },
       { href: "/people", en: "People", tr: "Ekip" },
       {
         href: "/training-consulting",
@@ -193,7 +203,9 @@ export function SiteHeader({
     pathname.startsWith("/projects") ||
     pathname.startsWith("/model-library");
   const isOutputsActive =
-    pathname.startsWith("/publications") || pathname.startsWith("/highlights");
+    pathname.startsWith("/publications") ||
+    pathname.startsWith("/highlights") ||
+    pathname.startsWith("/courses");
 
   return (
     <>

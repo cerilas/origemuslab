@@ -33,6 +33,7 @@ export function SiteFooter({
       en: highlightsNav?.en || "Highlights",
       tr: highlightsNav?.tr || "Gündem",
     },
+    { href: "/courses", en: "Courses & Modules", tr: "Dersler & Modüller" },
     { href: "/people", en: "People & Partners", tr: "Ekip & Ortaklar" },
     { href: "/about", en: "About Origemus", tr: "Origemus Hakkında" },
   ];

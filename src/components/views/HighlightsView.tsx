@@ -322,7 +322,11 @@ export function HighlightsView({
                       id={`hl-${item.id}`}
                       className="sci-card cover-card"
                     >
-                      <div className="cover-media">
+                      <Link
+                        href={`/highlights/${item.id}`}
+                        className="cover-media"
+                        style={{ display: "block" }}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={cover}
@@ -331,7 +335,7 @@ export function HighlightsView({
                         <span className="cover-badge-overlay">
                           {catLabel.toUpperCase()}
                         </span>
-                      </div>
+                      </Link>
 
                       <div className="cover-body">
                         <div className="meta-row">
@@ -351,7 +355,14 @@ export function HighlightsView({
                           )}
                         </div>
 
-                        <h3>{t(item.title_en, item.title_tr)}</h3>
+                        <h3>
+                          <Link
+                            href={`/highlights/${item.id}`}
+                            style={{ color: "inherit", textDecoration: "none" }}
+                          >
+                            {t(item.title_en, item.title_tr)}
+                          </Link>
+                        </h3>
                         <p style={{ whiteSpace: "pre-line" }}>
                           {t(item.summary_en, item.summary_tr)}
                         </p>
@@ -366,35 +377,39 @@ export function HighlightsView({
                           </div>
                         )}
 
-                        {item.links?.length > 0 && (
-                          <div
-                            className="meta-row"
-                            style={{ marginTop: "auto", paddingTop: "6px" }}
+                        <div
+                          className="meta-row"
+                          style={{ marginTop: "auto", paddingTop: "6px" }}
+                        >
+                          <Link
+                            href={`/highlights/${item.id}`}
+                            className="btn btn-sm btn-primary"
                           >
-                            {item.links.map((lnk, li) =>
-                              lnk.external ? (
-                                <a
-                                  key={li}
-                                  href={lnk.href}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn btn-sm"
-                                >
-                                  <span>{t(lnk.label_en, lnk.label_tr)}</span>
-                                  <ExternalLink size={12} />
-                                </a>
-                              ) : (
-                                <Link
-                                  key={li}
-                                  href={lnk.href}
-                                  className="btn btn-sm"
-                                >
-                                  {t(lnk.label_en, lnk.label_tr)}
-                                </Link>
-                              )
-                            )}
-                          </div>
-                        )}
+                            {t("Open Detail", "Detayı Aç")}
+                          </Link>
+                          {item.links?.map((lnk, li) =>
+                            lnk.external ? (
+                              <a
+                                key={li}
+                                href={lnk.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-sm"
+                              >
+                                <span>{t(lnk.label_en, lnk.label_tr)}</span>
+                                <ExternalLink size={12} />
+                              </a>
+                            ) : (
+                              <Link
+                                key={li}
+                                href={lnk.href}
+                                className="btn btn-sm"
+                              >
+                                {t(lnk.label_en, lnk.label_tr)}
+                              </Link>
+                            )
+                          )}
+                        </div>
                       </div>
                     </article>
                   );

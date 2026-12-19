@@ -148,9 +148,7 @@ export function SpotlightCarousel({
           ? slot.custom_image_url.trim()
           : coverFallback;
 
-      const articleHref = pub
-        ? `/publications#${pub.anchor_id || `pub-${pub.id}`}`
-        : "/publications";
+      const articleHref = pub ? `/publications/${pub.id}` : "/publications";
 
       const ext = pub?.links?.find((l) => l.external);
       const externalLink = ext
@@ -432,19 +430,21 @@ export function SpotlightCarousel({
                       className="wind-spotlight-art"
                     />
                   ) : (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={slide.imageUrl}
-                        alt=""
-                        className="spotlight-cover-img"
-                      />
-                      {slide.yearLabel && (
-                        <span className="cover-badge-overlay">
-                          {slide.yearLabel}
-                        </span>
-                      )}
-                    </>
+                    <div className="spotlight-portrait-stage">
+                      <div className="spotlight-portrait-frame">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={slide.imageUrl}
+                          alt=""
+                          className="spotlight-cover-img"
+                        />
+                        {slide.yearLabel && (
+                          <span className="cover-badge-overlay">
+                            {slide.yearLabel}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
               </article>

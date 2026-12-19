@@ -656,8 +656,8 @@ export function CollectionManager({
                       src={thumb}
                       alt=""
                       style={{
-                        width: "52px",
-                        height: "34px",
+                        width: collection === "publications" ? "38px" : "52px",
+                        height: collection === "publications" ? "50px" : "34px",
                         objectFit: "cover",
                         borderRadius: "4px",
                         border: "1px solid var(--border-subtle)",
@@ -939,8 +939,8 @@ export function CollectionManager({
                           src={imgVal}
                           alt="Preview"
                           style={{
-                            width: "160px",
-                            height: "90px",
+                            width: collection === "publications" ? "108px" : "160px",
+                            height: collection === "publications" ? "144px" : "90px",
                             objectFit: "cover",
                             borderRadius: "6px",
                             border: "1px solid var(--border-subtle)",

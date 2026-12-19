@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  skipTrailingSlashRedirect: true,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   async redirects() {
     return [

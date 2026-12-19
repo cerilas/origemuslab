@@ -16,6 +16,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { OrigemusLogo } from "@/components/OrigemusLogo";
 import { AdminLogin } from "./AdminLogin";
 import { CollectionManager } from "./CollectionManager";
+import { CoursesManager } from "./CoursesManager";
 import { HighlightsManager } from "./HighlightsManager";
 import { PeopleManager } from "./PeopleManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
@@ -26,6 +27,7 @@ import type { FullSiteData } from "@/lib/types";
 type TabId =
   | "overview"
   | "analytics"
+  | "courses"
   | "global"
   | "home"
   | "about"
@@ -49,6 +51,7 @@ interface Counts {
   people: number;
   training: number;
   highlights: number;
+  courses: number;
   messagesNew: number;
 }
 
@@ -112,6 +115,12 @@ export function AdminDashboard({
   const tabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
     { id: "overview", en: "Overview", tr: "Genel Bakış" },
     { id: "analytics", en: "Statistics", tr: "İstatistikler" },
+    {
+      id: "courses",
+      en: "Courses & HTML Packages",
+      tr: "Dersler & HTML Paketleri",
+      badge: counts.courses,
+    },
     { id: "global", en: "Global & Contact", tr: "Genel & İletişim" },
     { id: "home", en: "Home Page", tr: "Ana Sayfa" },
     { id: "about", en: "About Page", tr: "Hakkında Sayfası" },
@@ -485,6 +494,15 @@ export function AdminDashboard({
           )}
 
           {activeTab === "analytics" && <AnalyticsDashboard />}
+
+          {activeTab === "courses" && (
+            <CoursesManager
+              onMutate={refreshSiteData}
+              onCountChange={(n) =>
+                setCounts((prev) => ({ ...prev, courses: n }))
+              }
+            />
+          )}
 
           {(activeTab === "global" ||
             activeTab === "home" ||

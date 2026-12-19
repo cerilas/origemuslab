@@ -1,6 +1,8 @@
 import React, { Suspense } from "react";
+import Link from "next/link";
 import { getSiteShellData } from "@/db/queries";
 import { SEED_GLOBAL } from "@/db/seed-data";
+import { OrigemusLogo, OrigemusWordmark } from "./OrigemusLogo";
 import { SiteHeader } from "./SiteHeader";
 import { HighlightStrip } from "./HighlightStrip";
 import { SiteFooter } from "./SiteFooter";
@@ -42,9 +44,20 @@ async function ShellInner({
 function ShellFallback({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <SiteHeader global={SEED_GLOBAL} />
+      <header className="site-header">
+        <div className="header-inner">
+          <Link
+            className="logo-area"
+            href="/"
+            aria-label="Origemus Decision Lab Home"
+          >
+            <OrigemusWordmark width={186} className="header-wordmark" />
+            <OrigemusLogo size={34} className="header-emblem-compact" />
+          </Link>
+        </div>
+      </header>
       <main>{children}</main>
-      <SiteFooter global={SEED_GLOBAL} lastUpdated="2026-12-17" />
+      <SiteFooter global={SEED_GLOBAL} lastUpdated="2026-12-19" />
     </>
   );
 }
@@ -64,7 +77,9 @@ export function SiteShell({
           {children}
         </ShellInner>
       </Suspense>
-      <AnalyticsTracker />
+      <Suspense fallback={null}>
+        <AnalyticsTracker />
+      </Suspense>
       <CookieConsent />
     </>
   );

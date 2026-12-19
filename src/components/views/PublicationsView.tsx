@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ExternalLink, UserCheck, X } from "lucide-react";
+import { ArrowRight, ExternalLink, UserCheck, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { defaultPublicationCover } from "@/lib/default-covers";
@@ -431,7 +431,11 @@ function PublicationsViewInner({
                             id={pub.anchor_id || `pub-${pub.id}`}
                             className="sci-card pub-visual-card"
                           >
-                            <div className="pub-thumb">
+                            <Link
+                              href={`/publications/${pub.id}`}
+                              className="pub-thumb"
+                              aria-label={t(pub.citation_en, pub.citation_tr).slice(0, 90)}
+                            >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={cover}
@@ -440,9 +444,9 @@ function PublicationsViewInner({
                               <span className="cover-badge-overlay">
                                 {pub.year}
                               </span>
-                            </div>
+                            </Link>
 
-                            <div style={{ display: "grid", gap: "10px" }}>
+                            <div style={{ display: "grid", gap: "10px", minWidth: 0 }}>
                               <p
                                 style={{
                                   color: "var(--text-primary)",
@@ -450,7 +454,12 @@ function PublicationsViewInner({
                                   lineHeight: 1.65,
                                 }}
                               >
-                                {t(pub.citation_en, pub.citation_tr)}
+                                <Link
+                                  href={`/publications/${pub.id}`}
+                                  className="pub-citation-link"
+                                >
+                                  {t(pub.citation_en, pub.citation_tr)}
+                                </Link>
                               </p>
 
                               {matchedAuthors.length > 0 && (
@@ -503,32 +512,39 @@ function PublicationsViewInner({
                                 ))}
                               </div>
 
-                              {pub.links?.length > 0 && (
-                                <div className="meta-row">
-                                  {pub.links.map((lnk, li) => (
-                                    <a
-                                      key={li}
-                                      href={lnk.href}
-                                      target={
-                                        lnk.external ? "_blank" : undefined
-                                      }
-                                      rel={
-                                        lnk.external
-                                          ? "noopener noreferrer"
-                                          : undefined
-                                      }
-                                      className="btn btn-sm"
-                                    >
-                                      <span>
-                                        {t(lnk.label_en, lnk.label_tr)}
-                                      </span>
-                                      {lnk.external && (
-                                        <ExternalLink size={12} />
-                                      )}
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
+                              <div className="meta-row">
+                                <Link
+                                  href={`/publications/${pub.id}`}
+                                  className="btn btn-sm btn-primary"
+                                >
+                                  <span>
+                                    {t("Article Detail", "Makale Detayı")}
+                                  </span>
+                                  <ArrowRight size={12} aria-hidden="true" />
+                                </Link>
+                                {pub.links?.map((lnk, li) => (
+                                  <a
+                                    key={li}
+                                    href={lnk.href}
+                                    target={
+                                      lnk.external ? "_blank" : undefined
+                                    }
+                                    rel={
+                                      lnk.external
+                                        ? "noopener noreferrer"
+                                        : undefined
+                                    }
+                                    className="btn btn-sm"
+                                  >
+                                    <span>
+                                      {t(lnk.label_en, lnk.label_tr)}
+                                    </span>
+                                    {lnk.external && (
+                                      <ExternalLink size={12} />
+                                    )}
+                                  </a>
+                                ))}
+                              </div>
 
                               {(pub.note_en || pub.note_tr) && (
                                 <p

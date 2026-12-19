@@ -202,6 +202,42 @@ CREATE TABLE IF NOT EXISTS analytics_visits (
 CREATE INDEX IF NOT EXISTS idx_analytics_visits_started_at ON analytics_visits (started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analytics_visits_session_id ON analytics_visits (session_id);
 CREATE INDEX IF NOT EXISTS idx_analytics_visits_country ON analytics_visits (country_code);
+
+CREATE TABLE IF NOT EXISTS course_packages (
+  id SERIAL PRIMARY KEY,
+  slug TEXT UNIQUE NOT NULL,
+  course_code TEXT NOT NULL DEFAULT '',
+  title_en TEXT NOT NULL,
+  title_tr TEXT NOT NULL,
+  description_en TEXT NOT NULL DEFAULT '',
+  description_tr TEXT NOT NULL DEFAULT '',
+  term_en TEXT NOT NULL DEFAULT '',
+  term_tr TEXT NOT NULL DEFAULT '',
+  entry_file TEXT NOT NULL DEFAULT 'index.html',
+  source_zip_name TEXT NOT NULL DEFAULT '',
+  file_count INT NOT NULL DEFAULT 0,
+  total_bytes INT NOT NULL DEFAULT 0,
+  validation_report JSONB NOT NULL DEFAULT '{}'::jsonb,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  is_listed BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS course_package_files (
+  id SERIAL PRIMARY KEY,
+  package_id INT NOT NULL REFERENCES course_packages(id) ON DELETE CASCADE,
+  file_path TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INT NOT NULL,
+  data BYTEA NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(package_id, file_path)
+);
+
+CREATE INDEX IF NOT EXISTS idx_course_package_files_pkg_path
+  ON course_package_files (package_id, file_path);
 `;
 
 export async function runSchema(): Promise<void> {
