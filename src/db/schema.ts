@@ -213,6 +213,7 @@ CREATE TABLE IF NOT EXISTS course_packages (
   description_tr TEXT NOT NULL DEFAULT '',
   term_en TEXT NOT NULL DEFAULT '',
   term_tr TEXT NOT NULL DEFAULT '',
+  cover_image TEXT NOT NULL DEFAULT '',
   entry_file TEXT NOT NULL DEFAULT 'index.html',
   source_zip_name TEXT NOT NULL DEFAULT '',
   file_count INT NOT NULL DEFAULT 0,
@@ -224,6 +225,8 @@ CREATE TABLE IF NOT EXISTS course_packages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE course_packages ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS course_package_files (
   id SERIAL PRIMARY KEY,

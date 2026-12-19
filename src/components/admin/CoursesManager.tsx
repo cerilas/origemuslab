@@ -108,6 +108,8 @@ export function CoursesManager({
   const [descTrInput, setDescTrInput] = useState("");
   const [termEnInput, setTermEnInput] = useState("");
   const [termTrInput, setTermTrInput] = useState("");
+  const [coverImageInput, setCoverImageInput] = useState("");
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [sortOrderInput, setSortOrderInput] = useState(0);
   const [isPublishedInput, setIsPublishedInput] = useState(true);
   const [isListedInput, setIsListedInput] = useState(true);
@@ -175,6 +177,7 @@ export function CoursesManager({
     setDescTrInput("");
     setTermEnInput("");
     setTermTrInput("");
+    setCoverImageInput("/img/visuals/cover-training.jpg");
     setSortOrderInput(courses.length + 1);
     setIsPublishedInput(true);
     setIsListedInput(true);
@@ -194,6 +197,7 @@ export function CoursesManager({
     setDescTrInput(course.description_tr);
     setTermEnInput(course.term_en);
     setTermTrInput(course.term_tr);
+    setCoverImageInput(course.cover_image || "");
     setSortOrderInput(course.sort_order);
     setIsPublishedInput(course.is_published);
     setIsListedInput(course.is_listed);
@@ -261,6 +265,7 @@ export function CoursesManager({
       fd.append("description_tr", descTrInput.trim());
       fd.append("term_en", termEnInput.trim());
       fd.append("term_tr", termTrInput.trim());
+      fd.append("cover_image", coverImageInput.trim());
       fd.append("sort_order", String(sortOrderInput));
       fd.append("is_published", isPublishedInput ? "true" : "false");
       fd.append("is_listed", isListedInput ? "true" : "false");
@@ -700,7 +705,30 @@ export function CoursesManager({
                   flexWrap: "wrap",
                 }}
               >
-                <div style={{ display: "grid", gap: "6px", minWidth: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "14px",
+                    minWidth: 0,
+                  }}
+                >
+                  {course.cover_image && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={course.cover_image}
+                      alt=""
+                      style={{
+                        width: "88px",
+                        height: "58px",
+                        objectFit: "cover",
+                        borderRadius: "6px",
+                        border: "1px solid var(--border-subtle)",
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
+                  <div style={{ display: "grid", gap: "6px", minWidth: 0 }}>
                   <div className="meta-row">
                     <span
                       className={`badge ${
@@ -781,6 +809,7 @@ export function CoursesManager({
                         : ""}
                     </span>
                   </div>
+                </div>
                 </div>
 
                 <div
@@ -1114,6 +1143,74 @@ export function CoursesManager({
                   placeholder="Spring 2026"
                   onChange={(e) => setTermEnInput(e.target.value)}
                 />
+              </div>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label">
+                {t(
+                  "Cover Image URL / Upload (optional)",
+                  "Kapak Görseli URL / Yükle (opsiyonel)"
+                )}
+              </label>
+              {coverImageInput && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={coverImageInput}
+                  alt="Course cover preview"
+                  style={{
+                    width: "180px",
+                    height: "102px",
+                    objectFit: "cover",
+                    borderRadius: "6px",
+                    border: "1px solid var(--border-subtle)",
+                  }}
+                />
+              )}
+              <div className="admin-inline-row">
+                <input
+                  type="text"
+                  className="input"
+                  value={coverImageInput}
+                  placeholder="/uploads/... veya /img/visuals/cover-training.jpg"
+                  onChange={(e) => setCoverImageInput(e.target.value)}
+                />
+                <label
+                  className="btn btn-sm"
+                  style={{ cursor: "pointer", flexShrink: 0 }}
+                >
+                  <Upload size={13} aria-hidden="true" />
+                  <span>
+                    {uploadingCover
+                      ? t("Uploading...", "Yükleniyor...")
+                      : t("Upload Image", "Görsel Yükle")}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="visually-hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploadingCover(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/media", {
+                          method: "POST",
+                          body: fd,
+                        });
+                        if (res.ok) {
+                          const data = (await res.json()) as { url: string };
+                          setCoverImageInput(data.url);
+                        }
+                      } finally {
+                        setUploadingCover(false);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
               </div>
             </div>
 

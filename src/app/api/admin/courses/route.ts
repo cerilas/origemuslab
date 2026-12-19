@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
     const descriptionTr = String(formData.get("description_tr") || "");
     const termEn = String(formData.get("term_en") || "");
     const termTr = String(formData.get("term_tr") || "");
+    const coverImage = String(formData.get("cover_image") || "");
     const isPublished = formData.get("is_published") !== "false";
     const isListed = formData.get("is_listed") !== "false";
     const sortOrder = Number(formData.get("sort_order") || 0);
@@ -63,6 +64,7 @@ export async function POST(request: NextRequest) {
       description_tr: descriptionTr,
       term_en: termEn,
       term_tr: termTr,
+      cover_image: coverImage,
       is_published: isPublished,
       is_listed: isListed,
       sort_order: sortOrder,

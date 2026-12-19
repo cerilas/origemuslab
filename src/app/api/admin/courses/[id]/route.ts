@@ -49,6 +49,9 @@ export async function PUT(
           : undefined,
         term_en: fd.has("term_en") ? String(fd.get("term_en") || "") : undefined,
         term_tr: fd.has("term_tr") ? String(fd.get("term_tr") || "") : undefined,
+        cover_image: fd.has("cover_image")
+          ? String(fd.get("cover_image") || "")
+          : undefined,
         entry_file: fd.has("entry_file")
           ? String(fd.get("entry_file") || "")
           : undefined,
@@ -87,6 +90,8 @@ export async function PUT(
           : undefined,
       term_en: body.term_en !== undefined ? String(body.term_en) : undefined,
       term_tr: body.term_tr !== undefined ? String(body.term_tr) : undefined,
+      cover_image:
+        body.cover_image !== undefined ? String(body.cover_image) : undefined,
       entry_file:
         body.entry_file !== undefined ? String(body.entry_file) : undefined,
       is_published:

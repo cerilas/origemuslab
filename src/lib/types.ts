@@ -418,6 +418,7 @@ export interface CoursePackageItem {
   description_tr: string;
   term_en: string;
   term_tr: string;
+  cover_image: string;
   entry_file: string;
   source_zip_name: string;
   file_count: number;
