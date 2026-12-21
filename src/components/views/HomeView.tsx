@@ -544,44 +544,67 @@ export function HomeView({
           </div>
 
           <div className="grid-3">
-            {home.pillars.map((pillar, idx) => (
-              <motion.article
-                key={idx}
-                className="sci-card pillar-visual-card"
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                custom={idx}
-                variants={fadeUp}
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.2 }}
-              >
-                <div className="pillar-media">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      pillar.image_url ||
-                      defaultPillarImages[idx % defaultPillarImages.length]
-                    }
-                    alt={t(pillar.title_en, pillar.title_tr)}
-                  />
-                  <span className="pillar-code-badge mono">{pillar.code}</span>
-                </div>
-                <div className="pillar-body">
-                  <h3>{t(pillar.title_en, pillar.title_tr)}</h3>
-                  <p>{t(pillar.text_en, pillar.text_tr)}</p>
-                  <Link
-                    href="/research-programs"
-                    className="pillar-link mono"
-                  >
-                    <span>
-                      {t("Explore program", "Programı incele")}
-                    </span>
-                    <ArrowRight size={13} />
+            {home.pillars.map((pillar, idx) => {
+              const titleLow = `${pillar.code} ${pillar.title_en}`.toLowerCase();
+              const targetSlug =
+                titleLow.includes("game") || titleLow.includes("equilib")
+                  ? "gt"
+                  : titleLow.includes("optimiz") || titleLow.includes("operations")
+                  ? "opt"
+                  : /\bai\b/.test(titleLow) || titleLow.includes("machine learning")
+                  ? "ai"
+                  : titleLow.includes("energy")
+                  ? "energy"
+                  : titleLow.includes("uav")
+                  ? "uav"
+                  : titleLow.includes("commerce") || titleLow.includes("digital")
+                  ? "digital"
+                  : ["gt", "ai", "opt"][idx] || "";
+              const pillarHref = targetSlug
+                ? `/research-programs#${targetSlug}`
+                : "/research-programs";
+
+              return (
+                <motion.article
+                  key={idx}
+                  className="sci-card pillar-visual-card"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true, amount: 0.2 }}
+                  custom={idx}
+                  variants={fadeUp}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Link href={pillarHref} className="pillar-media" style={{ display: "block" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={
+                        pillar.image_url ||
+                        defaultPillarImages[idx % defaultPillarImages.length]
+                      }
+                      alt={t(pillar.title_en, pillar.title_tr)}
+                    />
+                    <span className="pillar-code-badge mono">{pillar.code}</span>
                   </Link>
-                </div>
-              </motion.article>
-            ))}
+                  <div className="pillar-body">
+                    <h3>
+                      <Link
+                        href={pillarHref}
+                        style={{ color: "inherit", textDecoration: "none" }}
+                      >
+                        {t(pillar.title_en, pillar.title_tr)}
+                      </Link>
+                    </h3>
+                    <p>{t(pillar.text_en, pillar.text_tr)}</p>
+                    <Link href={pillarHref} className="pillar-link mono">
+                      <span>{t("Explore program", "Programı incele")}</span>
+                      <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                </motion.article>
+              );
+            })}
           </div>
         </div>
       </section>

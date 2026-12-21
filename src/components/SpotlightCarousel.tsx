@@ -334,19 +334,24 @@ export function SpotlightCarousel({
                       slide.useWindDefaultTitle ? "" : "is-article-title"
                     }`}
                   >
-                    {slide.useWindDefaultTitle ? (
-                      lang === "tr" ? (
-                        <>
-                          Rüzgârın da <em>gölgesi</em> olur mu?
-                        </>
+                    <Link
+                      href={slide.articleHref}
+                      className="spotlight-title-link"
+                    >
+                      {slide.useWindDefaultTitle ? (
+                        lang === "tr" ? (
+                          <>
+                            Rüzgârın da <em>gölgesi</em> olur mu?
+                          </>
+                        ) : (
+                          <>
+                            Can wind cast a <em>shadow?</em>
+                          </>
+                        )
                       ) : (
-                        <>
-                          Can wind cast a <em>shadow?</em>
-                        </>
-                      )
-                    ) : (
-                      t(slide.titleEn, slide.titleTr)
-                    )}
+                        t(slide.titleEn, slide.titleTr)
+                      )}
+                    </Link>
                   </h2>
 
                   {(slide.summaryEn || slide.summaryTr) && (
@@ -356,7 +361,10 @@ export function SpotlightCarousel({
                   )}
 
                   {slide.pub && (
-                    <div className="spotlight-pub-cite-box">
+                    <Link
+                      href={slide.articleHref}
+                      className="spotlight-pub-cite-box"
+                    >
                       <BookOpen
                         size={14}
                         style={{ color: "var(--accent)", flexShrink: 0, marginTop: "2px" }}
@@ -375,7 +383,7 @@ export function SpotlightCarousel({
                           </div>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   )}
 
                   {slide.tags.length > 0 && (
@@ -412,11 +420,12 @@ export function SpotlightCarousel({
                   </div>
                 </div>
 
-                <div
+                <Link
+                  href={slide.articleHref}
                   className={`wind-spotlight-art-wrap ${
                     slide.visualMode === "wind" ? "" : "is-cover-photo"
                   }`}
-                  aria-hidden="true"
+                  aria-label={t(slide.titleEn, slide.titleTr)}
                 >
                   {slide.visualMode === "wind" ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -446,7 +455,7 @@ export function SpotlightCarousel({
                       </div>
                     </div>
                   )}
-                </div>
+                </Link>
               </article>
             ))}
           </div>

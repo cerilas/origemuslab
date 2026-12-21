@@ -8,6 +8,7 @@ import { HighlightStrip } from "./HighlightStrip";
 import { SiteFooter } from "./SiteFooter";
 import { CookieConsent } from "./CookieConsent";
 import { AnalyticsTracker } from "./AnalyticsTracker";
+import { HashScrollManager } from "./HashScrollManager";
 import { OrigemusSplash, SplashPreferenceSync } from "./OrigemusSplash";
 
 async function ShellInner({
@@ -78,6 +79,7 @@ export function SiteShell({
         </ShellInner>
       </Suspense>
       <Suspense fallback={null}>
+        <HashScrollManager />
         <AnalyticsTracker />
       </Suspense>
       <CookieConsent />
