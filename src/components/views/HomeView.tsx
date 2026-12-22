@@ -434,7 +434,7 @@ export function HomeView({
               variants={fadeUp}
             >
               <Link
-                href={`/people#person-${leadScientist.id}`}
+                href={`/people?person=${leadScientist.id}`}
                 className="founder-badge-avatar-wrap"
                 aria-label={t(leadScientist.display_name_en, leadScientist.display_name_tr)}
               >
@@ -457,7 +457,7 @@ export function HomeView({
                   </span>
                 </div>
                 <div className="founder-badge-name">
-                  <Link href={`/people#person-${leadScientist.id}`}>
+                  <Link href={`/people?person=${leadScientist.id}`}>
                     {t(leadScientist.display_name_en, leadScientist.display_name_tr)}
                   </Link>
                 </div>
@@ -486,7 +486,7 @@ export function HomeView({
                   <span>{t("Publications", "Yayınları")}</span>
                 </Link>
                 <Link
-                  href={`/people#person-${leadScientist.id}`}
+                  href={`/people?person=${leadScientist.id}`}
                   className="btn btn-sm btn-primary"
                 >
                   <span>{t("Lead Profile", "Profili İncele")}</span>
@@ -930,7 +930,7 @@ export function HomeView({
               {visibleTeamMembers.map((person) => (
                 <Link
                   key={person.id}
-                  href={`/people#person-${person.id}`}
+                  href={`/people?person=${person.id}`}
                   className="home-person-chip"
                 >
                   <PersonAvatar

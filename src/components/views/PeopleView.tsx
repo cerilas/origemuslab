@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, ExternalLink } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowUpRight, BookOpen, ExternalLink, X } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import {
+  extractFromApaCitation,
   isOrganizationPerson,
   personMatchesPublication,
 } from "@/lib/author-publications";
@@ -30,25 +32,100 @@ export function PeopleView({
   publications?: PublicationItem[];
 }) {
   const { t } = useLang();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [groupFilter, setGroupFilter] = useState<string>("all");
+  const [localPersonId, setLocalPersonId] = useState<number | null>(null);
+  const [hashPersonId, setHashPersonId] = useState<number | null>(null);
+  const [dismissedParam, setDismissedParam] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const pubCountByPersonId = useMemo(() => {
-    const map = new Map<number, number>();
+  const parsePersonIdFromHash = useCallback((hash: string): number | null => {
+    const match = /^#person-(\d+)$/i.exec(hash.trim());
+    if (!match) return null;
+    const id = Number(match[1]);
+    return Number.isFinite(id) ? id : null;
+  }, []);
+
+  const paramRaw = searchParams.get("person");
+  const urlPersonId = useMemo(() => {
+    if (!paramRaw || paramRaw === dismissedParam) return null;
+    const id = Number(paramRaw);
+    return Number.isFinite(id) && people.some((p) => p.id === id) ? id : null;
+  }, [paramRaw, dismissedParam, people]);
+
+  useEffect(() => {
+    const syncHash = () => {
+      const hashId = parsePersonIdFromHash(window.location.hash);
+      if (hashId && people.some((p) => p.id === hashId)) {
+        setHashPersonId(hashId);
+      }
+    };
+    const rafId = window.requestAnimationFrame(syncHash);
+    window.addEventListener("hashchange", syncHash);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("hashchange", syncHash);
+    };
+  }, [people, parsePersonIdFromHash]);
+
+  const selectedPersonId = localPersonId ?? urlPersonId ?? hashPersonId;
+
+  const openPersonModal = useCallback((id: number) => {
+    setLocalPersonId(id);
+  }, []);
+
+  const closePersonModal = useCallback(() => {
+    setLocalPersonId(null);
+    setHashPersonId(null);
+    if (paramRaw) {
+      setDismissedParam(paramRaw);
+      router.replace("/people", { scroll: false });
+    } else if (
+      typeof window !== "undefined" &&
+      window.location.hash.startsWith("#person-")
+    ) {
+      window.history.replaceState(null, "", "/people");
+    }
+  }, [paramRaw, router]);
+
+  const selectedPerson = useMemo(
+    () => people.find((p) => p.id === selectedPersonId) ?? null,
+    [people, selectedPersonId]
+  );
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (selectedPerson) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [selectedPerson]);
+
+  const pubsByPersonId = useMemo(() => {
+    const map = new Map<number, PublicationItem[]>();
     for (const person of people) {
       if (isOrganizationPerson(person)) {
-        map.set(person.id, 0);
+        map.set(person.id, []);
         continue;
       }
-      let count = 0;
-      for (const pub of publications) {
-        if (personMatchesPublication(person, pub)) {
-          count += 1;
-        }
-      }
-      map.set(person.id, count);
+      map.set(
+        person.id,
+        publications.filter((pub) => personMatchesPublication(person, pub))
+      );
     }
     return map;
   }, [people, publications]);
+
+  const pubCountByPersonId = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const [id, list] of pubsByPersonId.entries()) {
+      map.set(id, list.length);
+    }
+    return map;
+  }, [pubsByPersonId]);
 
   const activeSections = useMemo(() => {
     const configuredGroups: PeopleGroupDef[] =
@@ -185,7 +262,11 @@ export function PeopleView({
     if (resolvedLinks.length === 0) return null;
 
     return (
-      <div className="meta-row mt-2">
+      <div
+        className="meta-row mt-2"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
         {resolvedLinks.map((lnk, idx) =>
           lnk.external ? (
             <a
@@ -309,7 +390,20 @@ export function PeopleView({
                   <article
                     key={person.id}
                     id={`person-${person.id}`}
-                    className="sci-card person-card person-anchor-target"
+                    className="sci-card person-card person-anchor-target person-card-clickable"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t(
+                      `Open profile for ${person.display_name_en}`,
+                      `${person.display_name_tr} profilini aç`
+                    )}
+                    onClick={() => openPersonModal(person.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPersonModal(person.id);
+                      }
+                    }}
                   >
                     <PersonAvatar
                       src={person.image_url}
@@ -359,7 +453,20 @@ export function PeopleView({
                   <article
                     key={person.id}
                     id={`person-${person.id}`}
-                    className="sci-card person-card person-anchor-target"
+                    className="sci-card person-card person-anchor-target person-card-clickable"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t(
+                      `Open profile for ${person.display_name_en}`,
+                      `${person.display_name_tr} profilini aç`
+                    )}
+                    onClick={() => openPersonModal(person.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPersonModal(person.id);
+                      }
+                    }}
                   >
                     <PersonAvatar
                       src={person.image_url}
@@ -398,7 +505,20 @@ export function PeopleView({
                   <article
                     key={person.id}
                     id={`person-${person.id}`}
-                    className="sci-card person-anchor-target"
+                    className="sci-card person-anchor-target person-card-clickable"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t(
+                      `Open profile for ${person.display_name_en}`,
+                      `${person.display_name_tr} profilini aç`
+                    )}
+                    onClick={() => openPersonModal(person.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openPersonModal(person.id);
+                      }
+                    }}
                   >
                     <div
                       style={{
@@ -471,6 +591,176 @@ export function PeopleView({
           </div>
         </section>
       )}
+
+      <dialog
+        ref={dialogRef}
+        className="admin-dialog person-modal-dialog"
+        aria-labelledby="person-modal-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          closePersonModal();
+        }}
+        onClick={(e) => {
+          const rect = dialogRef.current?.getBoundingClientRect();
+          if (
+            rect &&
+            (e.clientX < rect.left ||
+              e.clientX > rect.right ||
+              e.clientY < rect.top ||
+              e.clientY > rect.bottom)
+          ) {
+            closePersonModal();
+          }
+        }}
+      >
+        {selectedPerson && (() => {
+          const personPubs = pubsByPersonId.get(selectedPerson.id) || [];
+          const groupInfo = activeSections.find(
+            (s) => s.group.slug === selectedPerson.group_slug
+          )?.group;
+
+          return (
+            <>
+              <div className="admin-dialog-head">
+                <span className="badge badge-accent mono">
+                  {groupInfo
+                    ? t(
+                        groupInfo.meta_en || groupInfo.title_en,
+                        groupInfo.meta_tr || groupInfo.title_tr
+                      )
+                    : selectedPerson.group_slug.toUpperCase()}
+                </span>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={closePersonModal}
+                  aria-label={t("Close profile modal", "Profil penceresini kapat")}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="admin-dialog-body">
+                <div className="person-modal-header">
+                  <PersonAvatar
+                    src={selectedPerson.image_url}
+                    alt={t(
+                      selectedPerson.display_name_en,
+                      selectedPerson.display_name_tr
+                    )}
+                    name={selectedPerson.name}
+                    isOrg={isOrganizationPerson(selectedPerson)}
+                    className="person-avatar person-avatar-lg"
+                  />
+                  <div className="person-modal-identity">
+                    <h2 id="person-modal-title" className="person-modal-name">
+                      {t(
+                        selectedPerson.display_name_en,
+                        selectedPerson.display_name_tr
+                      )}
+                    </h2>
+                    <p className="person-modal-role mono">
+                      {t(selectedPerson.role_en, selectedPerson.role_tr)}
+                    </p>
+                    {(selectedPerson.affiliation_en ||
+                      selectedPerson.affiliation_tr) && (
+                      <p className="muted person-modal-affil">
+                        {t(
+                          selectedPerson.affiliation_en,
+                          selectedPerson.affiliation_tr
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {(selectedPerson.bio_en || selectedPerson.bio_tr) && (
+                  <p className="body-text">
+                    {t(selectedPerson.bio_en, selectedPerson.bio_tr)}
+                  </p>
+                )}
+
+                {(selectedPerson.secondary_bio_en ||
+                  selectedPerson.secondary_bio_tr) && (
+                  <p className="body-text">
+                    {t(
+                      selectedPerson.secondary_bio_en,
+                      selectedPerson.secondary_bio_tr
+                    )}
+                  </p>
+                )}
+
+                {(selectedPerson.keywords_en || selectedPerson.keywords_tr) && (
+                  <div className="person-modal-keywords">
+                    <strong className="mono" style={{ fontSize: "11.5px" }}>
+                      {t("CORE INTERESTS", "TEMEL İLGİ ALANLARI")}
+                    </strong>
+                    <p className="muted" style={{ fontSize: "13.5px", marginTop: "4px" }}>
+                      {t(selectedPerson.keywords_en, selectedPerson.keywords_tr)}
+                    </p>
+                  </div>
+                )}
+
+                {personPubs.length > 0 && (
+                  <div className="person-modal-pubs">
+                    <div className="person-modal-pubs-head">
+                      <span className="mono" style={{ fontSize: "11.5px", fontWeight: 700 }}>
+                        {t(
+                          `SELECTED PUBLICATIONS (${personPubs.length})`,
+                          `SEÇİLİ YAYINLAR (${personPubs.length})`
+                        )}
+                      </span>
+                      <Link
+                        href={`/publications?author=${selectedPerson.id}`}
+                        className="person-modal-all-pubs mono"
+                      >
+                        <span>{t("Filter all", "Tümünü gör")}</span>
+                        <ArrowUpRight size={12} />
+                      </Link>
+                    </div>
+                    <div className="person-modal-pubs-list">
+                      {personPubs.slice(0, 4).map((pub) => {
+                        const parsed = extractFromApaCitation(
+                          t(pub.citation_en, pub.citation_tr || pub.citation_en),
+                          pub.year
+                        );
+                        return (
+                          <Link
+                            key={pub.id}
+                            href={`/publications/${pub.id}`}
+                            className="person-modal-pub-item"
+                          >
+                            <span className="person-modal-pub-year mono">
+                              {pub.year}
+                            </span>
+                            <span className="person-modal-pub-title">
+                              {parsed.title ||
+                                t(pub.citation_en, pub.citation_tr || pub.citation_en)}
+                            </span>
+                            <ArrowUpRight size={13} className="person-modal-pub-arrow" />
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {renderLinks(selectedPerson)}
+              </div>
+
+              <div className="admin-dialog-foot">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={closePersonModal}
+                >
+                  {t("Close", "Kapat")}
+                </button>
+              </div>
+            </>
+          );
+        })()}
+      </dialog>
     </>
   );
 }
