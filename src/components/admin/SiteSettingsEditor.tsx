@@ -10,11 +10,13 @@ import type {
   FullSiteData,
   GlobalSettings,
   HomeSettings,
+  HomeShowcaseItem,
   HomeSpotlightSlide,
   PageMetaBlock,
   PagesMetaSettings,
   PublicationItem,
 } from "@/lib/types";
+import { DEFAULT_HOME_SHOWCASE_ITEMS } from "@/lib/home-showcase";
 
 type SettingsSection = "global" | "home" | "about" | "pages_meta";
 
@@ -1021,6 +1023,313 @@ export function SiteSettingsEditor({
             </div>
           ))}
         </div>
+
+        {/* Interactive Showcase (Decision Frameworks in Action) */}
+        {(() => {
+          const showcaseItems: HomeShowcaseItem[] =
+            Array.isArray(homeVal.showcase_items) &&
+            homeVal.showcase_items.length > 0
+              ? homeVal.showcase_items
+              : DEFAULT_HOME_SHOWCASE_ITEMS;
+
+          const updateShowcaseItem = (
+            idx: number,
+            patch: Partial<HomeShowcaseItem>
+          ) => {
+            const next = [...showcaseItems];
+            next[idx] = { ...next[idx], ...patch };
+            setHomeVal({ ...homeVal, showcase_items: next });
+          };
+
+          return (
+            <div className="sci-card" style={{ display: "grid", gap: "14px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                }}
+              >
+                <div>
+                  <span className="sci-code">
+                    {t(
+                      "INTERACTIVE SHOWCASE (DECISION FRAMEWORKS IN ACTION)",
+                      "İNTERAKTİF VİTRİN (UYGULAMALI KARAR ÇERÇEVELERİ)"
+                    )}
+                  </span>
+                  <p className="muted" style={{ fontSize: "12.5px", marginTop: "4px" }}>
+                    {t(
+                      "Edit the section heading, tabs, descriptions, images, target links, and metric boxes of the Interactive Showcase on the homepage.",
+                      "Ana sayfadaki İnteraktif Vitrin bölümünün başlığını, sekmelerini, açıklamalarını, görsellerini, bağlantılarını ve metrik kutularını düzenleyin."
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() =>
+                    setHomeVal({
+                      ...homeVal,
+                      showcase_items: [
+                        ...showcaseItems,
+                        {
+                          id: `tab-${Date.now()}`,
+                          tab_en: "New Framework",
+                          tab_tr: "Yeni Çerçeve",
+                          badge: `SYSTEM // 0${showcaseItems.length + 1}`,
+                          title_en: "Framework Title",
+                          title_tr: "Çerçeve Başlığı",
+                          desc_en: "",
+                          desc_tr: "",
+                          image_url: "/img/visuals/lab-uav.jpg",
+                          href: "/projects",
+                          stats: [
+                            { k: "METRIC 1", v: "Value 1" },
+                            { k: "METRIC 2", v: "Value 2" },
+                            { k: "METRIC 3", v: "Value 3" },
+                          ],
+                        },
+                      ],
+                    })
+                  }
+                >
+                  + {t("Add Tab", "Sekme Ekle")}
+                </button>
+              </div>
+
+              <DualInput
+                label={t("Kicker Badge", "Üst Etiket")}
+                valEn={homeVal.showcase_kicker_en || "INTERACTIVE SHOWCASE"}
+                valTr={homeVal.showcase_kicker_tr || "İNTERAKTİF VİTRİN"}
+                onChangeEn={(v) =>
+                  setHomeVal({ ...homeVal, showcase_kicker_en: v })
+                }
+                onChangeTr={(v) =>
+                  setHomeVal({ ...homeVal, showcase_kicker_tr: v })
+                }
+              />
+
+              <DualInput
+                label={t("Section Title", "Bölüm Başlığı")}
+                valEn={
+                  homeVal.showcase_title_en || "Decision Frameworks in Action"
+                }
+                valTr={
+                  homeVal.showcase_title_tr || "Uygulamalı Karar Çerçeveleri"
+                }
+                onChangeEn={(v) =>
+                  setHomeVal({ ...homeVal, showcase_title_en: v })
+                }
+                onChangeTr={(v) =>
+                  setHomeVal({ ...homeVal, showcase_title_tr: v })
+                }
+              />
+
+              <DualInput
+                label={t(
+                  "Right Button Label (leave blank for automatic project count)",
+                  "Sağ Buton Yazısı (boşsa otomatik proje sayısı gösterilir)"
+                )}
+                valEn={homeVal.showcase_cta_en || ""}
+                valTr={homeVal.showcase_cta_tr || ""}
+                onChangeEn={(v) =>
+                  setHomeVal({ ...homeVal, showcase_cta_en: v })
+                }
+                onChangeTr={(v) =>
+                  setHomeVal({ ...homeVal, showcase_cta_tr: v })
+                }
+              />
+
+              <div style={{ display: "grid", gap: "12px" }}>
+                {showcaseItems.map((item, idx) => (
+                  <div
+                    key={item.id || idx}
+                    className="sci-card"
+                    style={{ background: "var(--bg-base)", padding: "14px" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span className="badge badge-accent mono">
+                        {t(`TAB #${idx + 1}`, `${idx + 1}. SEKME`)} ·{" "}
+                        {item.tab_tr || item.tab_en}
+                      </span>
+                      {showcaseItems.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger"
+                          onClick={() =>
+                            setHomeVal({
+                              ...homeVal,
+                              showcase_items: showcaseItems.filter(
+                                (_, i) => i !== idx
+                              ),
+                            })
+                          }
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
+
+                    <DualInput
+                      label={t("Tab Label", "Sekme Adı")}
+                      valEn={item.tab_en}
+                      valTr={item.tab_tr}
+                      onChangeEn={(v) =>
+                        updateShowcaseItem(idx, { tab_en: v })
+                      }
+                      onChangeTr={(v) =>
+                        updateShowcaseItem(idx, { tab_tr: v })
+                      }
+                    />
+
+                    <div className="grid-2">
+                      <div className="field-group">
+                        <label className="field-label">
+                          {t("Badge Code", "Rozet Kodu")}
+                        </label>
+                        <input
+                          className="input"
+                          value={item.badge}
+                          onChange={(e) =>
+                            updateShowcaseItem(idx, { badge: e.target.value })
+                          }
+                        />
+                      </div>
+                      <div className="field-group">
+                        <label className="field-label">
+                          {t("Target Link (href)", "Hedef Bağlantı (href)")}
+                        </label>
+                        <input
+                          className="input"
+                          value={item.href}
+                          onChange={(e) =>
+                            updateShowcaseItem(idx, { href: e.target.value })
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <DualInput
+                      label={t("Panel Title", "Panel Başlığı")}
+                      valEn={item.title_en}
+                      valTr={item.title_tr}
+                      onChangeEn={(v) =>
+                        updateShowcaseItem(idx, { title_en: v })
+                      }
+                      onChangeTr={(v) =>
+                        updateShowcaseItem(idx, { title_tr: v })
+                      }
+                    />
+
+                    <DualInput
+                      label={t("Description", "Açıklama")}
+                      valEn={item.desc_en}
+                      valTr={item.desc_tr}
+                      multiline
+                      onChangeEn={(v) =>
+                        updateShowcaseItem(idx, { desc_en: v })
+                      }
+                      onChangeTr={(v) =>
+                        updateShowcaseItem(idx, { desc_tr: v })
+                      }
+                    />
+
+                    <div className="field-group">
+                      <label className="field-label">
+                        {t("Showcase Image", "Vitrin Görseli")}
+                      </label>
+                      <div className="admin-inline-row">
+                        <input
+                          className="input"
+                          value={item.image_url || ""}
+                          onChange={(e) =>
+                            updateShowcaseItem(idx, {
+                              image_url: e.target.value,
+                            })
+                          }
+                        />
+                        <label className="btn btn-sm" style={{ cursor: "pointer" }}>
+                          <Upload size={13} />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="visually-hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const fd = new FormData();
+                              fd.append("file", file);
+                              const res = await fetch("/api/media", {
+                                method: "POST",
+                                body: fd,
+                              });
+                              if (res.ok) {
+                                const data = (await res.json()) as {
+                                  url: string;
+                                };
+                                updateShowcaseItem(idx, {
+                                  image_url: data.url,
+                                });
+                              }
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="grid-3">
+                      {[0, 1, 2].map((si) => {
+                        const stat = item.stats?.[si] || { k: "", v: "" };
+                        return (
+                          <div
+                            key={si}
+                            className="field-group"
+                            style={{ gap: "6px" }}
+                          >
+                            <label className="field-label">
+                              {t(`Stat #${si + 1}`, `${si + 1}. Metrik`)}
+                            </label>
+                            <input
+                              className="input"
+                              placeholder="KEY"
+                              value={stat.k}
+                              onChange={(e) => {
+                                const nextStats = [...(item.stats || [])];
+                                nextStats[si] = { ...stat, k: e.target.value };
+                                updateShowcaseItem(idx, { stats: nextStats });
+                              }}
+                            />
+                            <input
+                              className="input"
+                              placeholder="Value"
+                              value={stat.v}
+                              onChange={(e) => {
+                                const nextStats = [...(item.stats || [])];
+                                nextStats[si] = { ...stat, v: e.target.value };
+                                updateShowcaseItem(idx, { stats: nextStats });
+                              }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         <DualInput
           label="Quick Links Heading"

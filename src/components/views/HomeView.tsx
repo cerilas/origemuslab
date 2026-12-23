@@ -25,6 +25,7 @@ import {
   extractFromApaCitation,
   isOrganizationPerson,
 } from "@/lib/author-publications";
+import { DEFAULT_HOME_SHOWCASE_ITEMS } from "@/lib/home-showcase";
 import type {
   HighlightItem,
   HighlightsConfig,
@@ -33,8 +34,6 @@ import type {
   ProjectItem,
   PublicationItem,
 } from "@/lib/types";
-
-type LabTab = "uav" | "game" | "portfolio" | "ai";
 
 const MARQUEE_TAGS = [
   "Game Theory",
@@ -88,91 +87,19 @@ export function HomeView({
   people: PersonItem[];
 }) {
   const { lang, theme, t } = useLang();
-  const [labTab, setLabTab] = useState<LabTab>("uav");
+  const showcaseItems =
+    Array.isArray(home.showcase_items) && home.showcase_items.length > 0
+      ? home.showcase_items
+      : DEFAULT_HOME_SHOWCASE_ITEMS;
+  const [labTab, setLabTab] = useState<string>(showcaseItems[0]?.id || "uav");
   const isDesktop = useSyncExternalStore(
     subscribeDesktopQuery,
     getDesktopSnapshot,
     getDesktopServerSnapshot
   );
 
-  const labSpecs: Record<
-    LabTab,
-    {
-      titleEn: string;
-      titleTr: string;
-      descEn: string;
-      descTr: string;
-      image: string;
-      href: string;
-      badge: string;
-      stats: Array<{ k: string; v: string }>;
-    }
-  > = {
-    uav: {
-      titleEn: "Multi-UAV Task Allocation & Trajectory Control",
-      titleTr: "Çoklu UAV Görev Dağıtımı & Yörünge Kontrolü",
-      descEn:
-        "Heterogeneous autonomous teams form stable coalitions under battery, delay, and communication constraints without relying on fragile afterthought penalties.",
-      descTr:
-        "Heterojen otonom ekipler; batarya, gecikme ve haberleşme kısıtları altında sonradan eklenen ceza terimlerine bel bağlamadan kararlı koalisyonlar kurar.",
-      image: "/img/visuals/lab-uav.jpg",
-      href: "/projects#uav",
-      badge: "SYSTEM // 01",
-      stats: [
-        { k: "CONSTRAINTS", v: "Energy + Comms" },
-        { k: "STABILITY", v: "Coalition Core" },
-        { k: "SPACE", v: "2D / 3D Sim" },
-      ],
-    },
-    game: {
-      titleEn: "Cooperative Shapley & Stackelberg Mechanisms",
-      titleTr: "Kooperatif Shapley & Stackelberg Mekanizmaları",
-      descEn:
-        "Leader–follower pricing, competitive strategy learning under bounded rationality, and Shapley contribution layers on top of predictive ensembles.",
-      descTr:
-        "Lider–takipçi fiyatlama, sınırlı rasyonellik altında stratejik öğrenme ve tahmin modelleri üzerinde Shapley tabanlı katkı açıklamaları.",
-      image: "/img/visuals/pillar-gametheory.jpg",
-      href: "/model-library#game",
-      badge: "SYSTEM // 02",
-      stats: [
-        { k: "FRAMEWORK", v: "Nash / Stackelberg" },
-        { k: "ALLOCATION", v: "Shapley Value" },
-        { k: "STRESS", v: "Parameter Shifts" },
-      ],
-    },
-    portfolio: {
-      titleEn: "KTAP & Risk-Aware Portfolio Frontiers",
-      titleTr: "KTAP & Risk-Duyarlı Portföy Sınırları",
-      descEn:
-        "Integrating game theory, AI-enhanced Markowitz baselines, and transition modeling across BEFAS / pension regimes with explicit CVaR tail-risk checks.",
-      descTr:
-        "Oyun teorisi, YZ destekli Markowitz temelleri ve geçiş modellemesini BEFAS / emeklilik rejimlerinde açık CVaR kuyruk-riski kontrolleriyle birleştirir.",
-      image: "/img/visuals/pillar-optimization.jpg",
-      href: "/model-library#portfolio",
-      badge: "SYSTEM // 03",
-      stats: [
-        { k: "MODEL", v: "KTAP + Markowitz" },
-        { k: "METRIC", v: "CVaR / Sharpe" },
-        { k: "VALIDATION", v: "Out-of-Sample" },
-      ],
-    },
-    ai: {
-      titleEn: "Surrogate GPR & Explainable ML Pipelines",
-      titleTr: "Surrogate GPR & Açıklanabilir ML Süreçleri",
-      descEn:
-        "Comparing baselines vs tuned learners with clean train/test splits, calibrated uncertainty estimates, and reproducible feature attribution.",
-      descTr:
-        "Net eğitim/test ayrımları, kalibre edilmiş belirsizlik tahminleri ve tekrarlanabilir öznitelik atfıyla temel ve ayarlı modellerin karşılaştırılması.",
-      image: "/img/visuals/pillar-ai.jpg",
-      href: "/model-library#rl",
-      badge: "SYSTEM // 04",
-      stats: [
-        { k: "SURROGATE", v: "Gaussian Process" },
-        { k: "POLICY", v: "Tabular Q / MARL" },
-        { k: "PRIORITY", v: "Interpretability" },
-      ],
-    },
-  };
+  const activeLab =
+    showcaseItems.find((item) => item.id === labTab) || showcaseItems[0];
 
   const homeLimit = Math.max(
     1,
@@ -197,7 +124,7 @@ export function HomeView({
     teamMembers.length - visibleTeamMembers.length
   );
 
-  const activeLab = labSpecs[labTab];
+  // Interactive Showcase reads activeLab from home.showcase_items with fallback
 
   const defaultPillarImages = [
     "/img/visuals/pillar-gametheory.jpg",
@@ -610,115 +537,118 @@ export function HomeView({
       </section>
 
       {/* 5) INTERACTIVE DECISION LAB SHOWCASE */}
-      <section className="page-section">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="sci-code">INTERACTIVE SHOWCASE</span>
-              <h2 className="section-title mt-1">
-                {t(
-                  "Decision Frameworks in Action",
-                  "Uygulamalı Karar Çerçeveleri"
-                )}
-              </h2>
+      {activeLab && (
+        <section className="page-section">
+          <div className="container">
+            <div className="section-header">
+              <div>
+                <span className="sci-code">
+                  {t(
+                    home.showcase_kicker_en || "INTERACTIVE SHOWCASE",
+                    home.showcase_kicker_tr || "İNTERAKTİF VİTRİN"
+                  )}
+                </span>
+                <h2 className="section-title mt-1">
+                  {t(
+                    home.showcase_title_en || "Decision Frameworks in Action",
+                    home.showcase_title_tr || "Uygulamalı Karar Çerçeveleri"
+                  )}
+                </h2>
+              </div>
+              <Link href="/projects" className="btn btn-sm">
+                <span>
+                  {t(
+                    home.showcase_cta_en || `All ${projects.length} Projects`,
+                    home.showcase_cta_tr || `Tüm ${projects.length} Proje`
+                  )}
+                </span>
+                <ArrowUpRight size={13} />
+              </Link>
             </div>
-            <Link href="/projects" className="btn btn-sm">
-              <span>
-                {t(
-                  `All ${projects.length} Projects`,
-                  `Tüm ${projects.length} Proje`
-                )}
-              </span>
-              <ArrowUpRight size={13} />
-            </Link>
-          </div>
 
-          <div className="lab-tabs" role="tablist">
-            {(
-              [
-                { id: "uav", en: "UAV Coordination", tr: "UAV Koordinasyonu" },
-                { id: "game", en: "Game Theory", tr: "Oyun Teorisi" },
-                { id: "portfolio", en: "Portfolio & KTAP", tr: "Portföy & KTAP" },
-                { id: "ai", en: "AI & Surrogates", tr: "YZ & Surrogate" },
-              ] as Array<{ id: LabTab; en: string; tr: string }>
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={labTab === tab.id}
-                className={`lab-tab-btn ${
-                  labTab === tab.id ? "is-active" : ""
-                }`}
-                onClick={() => setLabTab(tab.id)}
+            <div className="lab-tabs" role="tablist">
+              {showcaseItems.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeLab.id === tab.id}
+                  className={`lab-tab-btn ${
+                    activeLab.id === tab.id ? "is-active" : ""
+                  }`}
+                  onClick={() => setLabTab(tab.id)}
+                >
+                  {activeLab.id === tab.id && (
+                    <motion.span
+                      layoutId="lab-tab-pill"
+                      className="lab-tab-bg"
+                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                    />
+                  )}
+                  <span style={{ position: "relative" }}>
+                    {t(tab.tab_en, tab.tab_tr)}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeLab.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.25 }}
+                className="lab-panel"
               >
-                {labTab === tab.id && (
-                  <motion.span
-                    layoutId="lab-tab-pill"
-                    className="lab-tab-bg"
-                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                <div className="lab-panel-media">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeLab.image_url || "/img/visuals/lab-uav.jpg"}
+                    alt={t(activeLab.title_en, activeLab.title_tr)}
                   />
-                )}
-                <span style={{ position: "relative" }}>
-                  {t(tab.en, tab.tr)}
-                </span>
-              </button>
-            ))}
-          </div>
+                  <span className="pillar-code-badge mono">
+                    {activeLab.badge}
+                  </span>
+                </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={labTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
-              className="lab-panel"
-            >
-              <div className="lab-panel-media">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={activeLab.image}
-                  alt={t(activeLab.titleEn, activeLab.titleTr)}
-                />
-                <span className="pillar-code-badge mono">
-                  {activeLab.badge}
-                </span>
-              </div>
+                <div className="lab-panel-copy">
+                  <h3>{t(activeLab.title_en, activeLab.title_tr)}</h3>
+                  <p>{t(activeLab.desc_en, activeLab.desc_tr)}</p>
 
-              <div className="lab-panel-copy">
-                <h3>{t(activeLab.titleEn, activeLab.titleTr)}</h3>
-                <p>{t(activeLab.descEn, activeLab.descTr)}</p>
+                  <div className="lab-stats-grid">
+                    {(activeLab.stats || []).map((st, si) => (
+                      <div key={si} className="lab-stat-box">
+                        <span className="mono muted" style={{ fontSize: "10px" }}>
+                          {st.k}
+                        </span>
+                        <strong className="mono" style={{ fontSize: "12.5px" }}>
+                          {st.v}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
 
-                <div className="lab-stats-grid">
-                  {activeLab.stats.map((st, si) => (
-                    <div key={si} className="lab-stat-box">
-                      <span className="mono muted" style={{ fontSize: "10px" }}>
-                        {st.k}
+                  <div className="meta-row mt-2">
+                    <Link
+                      href={activeLab.href || "/projects"}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <span>
+                        {t("Inspect Framework", "Çerçeveyi İncele")}
                       </span>
-                      <strong className="mono" style={{ fontSize: "12.5px" }}>
-                        {st.v}
-                      </strong>
-                    </div>
-                  ))}
+                      <ArrowRight size={13} />
+                    </Link>
+                    <Link href="/model-library" className="btn btn-sm">
+                      <span>{t("Model Library", "Model Kütüphanesi")}</span>
+                    </Link>
+                  </div>
                 </div>
-
-                <div className="meta-row mt-2">
-                  <Link href={activeLab.href} className="btn btn-primary btn-sm">
-                    <span>
-                      {t("Inspect Framework", "Çerçeveyi İncele")}
-                    </span>
-                    <ArrowRight size={13} />
-                  </Link>
-                  <Link href="/model-library" className="btn btn-sm">
-                    <span>{t("Model Library", "Model Kütüphanesi")}</span>
-                  </Link>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </section>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
 
       {/* 5.5) BEHIND THE MARK */}
       <section className="page-section">

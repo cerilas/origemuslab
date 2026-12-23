@@ -43,6 +43,20 @@ export interface HomeSpotlightSlide {
   custom_image_url?: string;
 }
 
+export interface HomeShowcaseItem {
+  id: string;
+  tab_en: string;
+  tab_tr: string;
+  badge: string;
+  title_en: string;
+  title_tr: string;
+  desc_en: string;
+  desc_tr: string;
+  image_url: string;
+  href: string;
+  stats: Array<{ k: string; v: string }>;
+}
+
 export interface HomeSettings {
   hero_kicker_en: string;
   hero_kicker_tr: string;
@@ -57,6 +71,13 @@ export interface HomeSettings {
   spotlight_slides?: HomeSpotlightSlide[];
   spotlight_all_areas_en?: string;
   spotlight_all_areas_tr?: string;
+  showcase_kicker_en?: string;
+  showcase_kicker_tr?: string;
+  showcase_title_en?: string;
+  showcase_title_tr?: string;
+  showcase_cta_en?: string;
+  showcase_cta_tr?: string;
+  showcase_items?: HomeShowcaseItem[];
   home_team_limit?: number;
   intro_title_en: string;
   intro_title_tr: string;
