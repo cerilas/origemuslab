@@ -45,23 +45,52 @@ export function MediaManager({ onMutate }: { onMutate?: () => void }) {
     };
   }, []);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    preserveFilenames = false
+  ) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList).filter((f) => !f.name.startsWith("_") && !f.name.endsWith(".json"));
+    if (files.length === 0) {
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     setMsg("");
+    let okCount = 0;
+    let failCount = 0;
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/media", { method: "POST", body: fd });
-      const data = (await res.json()) as { error?: string; url?: string };
-      if (!res.ok) {
-        setMsg(data.error || "Upload failed");
-      } else {
-        setMsg(t("File uploaded successfully.", "Dosya başarıyla yüklendi."));
-        await refreshMedia();
-        onMutate?.();
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setMsg(
+          t(
+            `Uploading ${i + 1} / ${files.length}: ${file.name}...`,
+            `Yükleniyor ${i + 1} / ${files.length}: ${file.name}...`
+          )
+        );
+        const fd = new FormData();
+        fd.append("file", file);
+        if (preserveFilenames) {
+          fd.append("exactFilename", file.name);
+        }
+        const res = await fetch("/api/media", { method: "POST", body: fd });
+        if (res.ok) okCount += 1;
+        else failCount += 1;
       }
+      setMsg(
+        failCount > 0
+          ? t(
+              `Uploaded ${okCount} file(s), ${failCount} failed.`,
+              `${okCount} dosya yüklendi, ${failCount} başarısız.`
+            )
+          : t(
+              `${okCount} file(s) uploaded and saved to database.`,
+              `${okCount} dosya yüklendi ve veritabanına kalıcı olarak kaydedildi.`
+            )
+      );
+      await refreshMedia();
+      onMutate?.();
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -102,17 +131,36 @@ export function MediaManager({ onMutate }: { onMutate?: () => void }) {
             )}
           </p>
         </div>
-        <label className="btn btn-primary btn-sm" style={{ cursor: "pointer" }}>
-          <Upload size={14} />
-          <span>{uploading ? t("Uploading...", "Yükleniyor...") : t("Upload File", "Dosya Yükle")}</span>
-          <input
-            type="file"
-            accept="image/*,application/pdf"
-            onChange={handleUpload}
-            className="visually-hidden"
-            disabled={uploading}
-          />
-        </label>
+        <div className="admin-inline-row">
+          <label className="btn btn-sm" style={{ cursor: "pointer" }}>
+            <Upload size={14} />
+            <span>
+              {uploading
+                ? t("Uploading...", "Yükleniyor...")
+                : t("Restore Backup (Keep Names)", "Yedekten Geri Yükle (İsimleri Koru)")}
+            </span>
+            <input
+              type="file"
+              accept="image/*,application/pdf"
+              multiple
+              onChange={(e) => handleUpload(e, true)}
+              className="visually-hidden"
+              disabled={uploading}
+            />
+          </label>
+          <label className="btn btn-primary btn-sm" style={{ cursor: "pointer" }}>
+            <Upload size={14} />
+            <span>{uploading ? t("Uploading...", "Yükleniyor...") : t("Upload File(s)", "Dosya Yükle")}</span>
+            <input
+              type="file"
+              accept="image/*,application/pdf"
+              multiple
+              onChange={(e) => handleUpload(e, false)}
+              className="visually-hidden"
+              disabled={uploading}
+            />
+          </label>
+        </div>
       </div>
 
       {msg && <div className="callout-note mt-2">{msg}</div>}

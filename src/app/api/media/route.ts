@@ -4,8 +4,8 @@ import { getAdminSession } from "@/lib/auth";
 import { touchSiteLastUpdated } from "@/db/queries";
 import {
   getUploadDir,
-  listUploadedFiles,
-  saveUploadedFile,
+  listUploadedMedia,
+  saveUploadedMedia,
 } from "@/lib/uploads";
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -25,7 +25,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const items = listUploadedFiles();
+    const items = await listUploadedMedia();
     return NextResponse.json({
       items,
       uploadDir: getUploadDir(),
@@ -66,9 +66,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const exactFilenameRaw = formData.get("exactFilename");
+    const exactFilename =
+      typeof exactFilenameRaw === "string" && exactFilenameRaw.trim()
+        ? exactFilenameRaw.trim()
+        : null;
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const saved = saveUploadedFile(file.name, file.type, buffer);
+    const saved = await saveUploadedMedia(
+      file.name,
+      file.type,
+      buffer,
+      exactFilename
+    );
     await touchSiteLastUpdated().catch(() => {});
     revalidatePath("/", "layout");
 

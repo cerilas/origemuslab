@@ -2,16 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { touchSiteLastUpdated } from "@/db/queries";
-import { deleteUploadedFile, readUploadedFile } from "@/lib/uploads";
+import { deleteUploadedMedia, readUploadedMedia } from "@/lib/uploads";
 
 export async function GET(
   _request: NextRequest,
   context: RouteContext<"/uploads/[filename]">
 ) {
   const { filename } = await context.params;
-  const file = readUploadedFile(filename);
+  const file = await readUploadedMedia(filename);
   if (!file) {
-    return NextResponse.json({ error: "File not found" }, { status: 404 });
+    return NextResponse.json(
+      { error: "File not found" },
+      {
+        status: 404,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
   }
 
   return new NextResponse(new Uint8Array(file.buffer), {
@@ -34,7 +42,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { filename } = await context.params;
-  const ok = deleteUploadedFile(filename);
+  const ok = await deleteUploadedMedia(filename);
   if (!ok) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }

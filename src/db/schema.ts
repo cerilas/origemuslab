@@ -241,6 +241,14 @@ CREATE TABLE IF NOT EXISTS course_package_files (
 
 CREATE INDEX IF NOT EXISTS idx_course_package_files_pkg_path
   ON course_package_files (package_id, file_path);
+
+CREATE TABLE IF NOT EXISTS uploaded_media (
+  filename TEXT PRIMARY KEY,
+  mime_type TEXT NOT NULL,
+  size_bytes INT NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 export async function runSchema(): Promise<void> {

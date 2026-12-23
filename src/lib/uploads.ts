@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { query } from "@/db/client";
+import { ensureDbReady } from "@/db/init";
 
 const EXT_MIME: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -45,23 +47,54 @@ export function getMimeFromFilename(filename: string): string {
   return EXT_MIME[ext] || "application/octet-stream";
 }
 
+export function sanitizeExactFilename(rawName: string): string | null {
+  const trimmed = rawName.trim();
+  const base = path.basename(trimmed);
+  if (
+    !base ||
+    base !== trimmed ||
+    base.startsWith(".") ||
+    base.length > 200 ||
+    !/^[a-zA-Z0-9._-]+$/.test(base)
+  ) {
+    return null;
+  }
+  const ext = path.extname(base).toLowerCase();
+  if (!EXT_MIME[ext]) return null;
+  return base;
+}
+
 export function saveUploadedFile(
   originalName: string,
   mimeType: string,
-  buffer: Buffer
+  buffer: Buffer,
+  exactFilename?: string | null
 ): { storedName: string; url: string; sizeBytes: number } {
-  const dir = ensureUploadDir();
-  const rawBase = path
-    .basename(originalName, path.extname(originalName))
-    .replace(/[^a-zA-Z0-9_-]/g, "_")
-    .slice(0, 80);
-  const ext =
-    path.extname(originalName).toLowerCase() || MIME_EXT[mimeType] || ".bin";
-  const safeExt = EXT_MIME[ext] ? ext : MIME_EXT[mimeType] || ".bin";
-  const suffix = crypto.randomBytes(4).toString("hex");
-  const storedName = `${Date.now()}-${suffix}-${rawBase || "asset"}${safeExt}`;
-  const fullPath = path.join(/*turbopackIgnore: true*/ dir, storedName);
-  fs.writeFileSync(/*turbopackIgnore: true*/ fullPath, buffer);
+  let storedName: string;
+  if (exactFilename) {
+    const clean = sanitizeExactFilename(exactFilename);
+    if (!clean) {
+      throw new Error("Invalid exact filename");
+    }
+    storedName = clean;
+  } else {
+    const rawBase = path
+      .basename(originalName, path.extname(originalName))
+      .replace(/[^a-zA-Z0-9_-]/g, "_")
+      .slice(0, 80);
+    const ext =
+      path.extname(originalName).toLowerCase() || MIME_EXT[mimeType] || ".bin";
+    const safeExt = EXT_MIME[ext] ? ext : MIME_EXT[mimeType] || ".bin";
+    const suffix = crypto.randomBytes(4).toString("hex");
+    storedName = `${Date.now()}-${suffix}-${rawBase || "asset"}${safeExt}`;
+  }
+  try {
+    const dir = ensureUploadDir();
+    const fullPath = path.join(/*turbopackIgnore: true*/ dir, storedName);
+    fs.writeFileSync(/*turbopackIgnore: true*/ fullPath, buffer);
+  } catch {
+    // Disk cache write is best-effort; PostgreSQL is the durable store
+  }
   return {
     storedName,
     url: `/uploads/${storedName}`,
@@ -131,4 +164,143 @@ export function deleteUploadedFile(filename: string): boolean {
   if (!fs.existsSync(/*turbopackIgnore: true*/ fullPath)) return false;
   fs.unlinkSync(/*turbopackIgnore: true*/ fullPath);
   return true;
+}
+
+export async function saveUploadedMedia(
+  originalName: string,
+  mimeType: string,
+  buffer: Buffer,
+  exactFilename?: string | null
+): Promise<{ storedName: string; url: string; sizeBytes: number }> {
+  await ensureDbReady();
+  const saved = saveUploadedFile(originalName, mimeType, buffer, exactFilename);
+  await query(
+    `INSERT INTO uploaded_media (filename, mime_type, size_bytes, data, created_at)
+     VALUES ($1, $2, $3, $4, NOW())
+     ON CONFLICT (filename) DO UPDATE
+       SET mime_type = EXCLUDED.mime_type,
+           size_bytes = EXCLUDED.size_bytes,
+           data = EXCLUDED.data`,
+    [saved.storedName, mimeType || getMimeFromFilename(saved.storedName), saved.sizeBytes, buffer]
+  );
+  return saved;
+}
+
+export async function readUploadedMedia(filename: string): Promise<{
+  buffer: Buffer;
+  mimeType: string;
+  safeName: string;
+} | null> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename || safeName.startsWith(".")) {
+    return null;
+  }
+
+  // 1) Fast path: disk cache
+  const diskFile = readUploadedFile(safeName);
+  if (diskFile) return diskFile;
+
+  // 2) Durable path: PostgreSQL uploaded_media
+  await ensureDbReady();
+  const { rows } = await query<{
+    mime_type: string;
+    data: Buffer | Uint8Array;
+  }>(
+    `SELECT mime_type, data
+     FROM uploaded_media
+     WHERE filename = $1
+     LIMIT 1`,
+    [safeName]
+  );
+  if (!rows[0]) return null;
+
+  const buffer = Buffer.from(rows[0].data);
+  const mimeType = rows[0].mime_type || getMimeFromFilename(safeName);
+
+  // Best-effort rehydrate onto disk cache
+  try {
+    const dir = ensureUploadDir();
+    fs.writeFileSync(path.join(/*turbopackIgnore: true*/ dir, safeName), buffer);
+  } catch {
+    // ignore
+  }
+
+  return { buffer, mimeType, safeName };
+}
+
+export async function listUploadedMedia(): Promise<
+  Array<{
+    filename: string;
+    url: string;
+    mime_type: string;
+    size_bytes: number;
+    created_at: string;
+  }>
+> {
+  await ensureDbReady();
+  const byName = new Map<
+    string,
+    {
+      filename: string;
+      url: string;
+      mime_type: string;
+      size_bytes: number;
+      created_at: string;
+    }
+  >();
+
+  try {
+    for (const item of listUploadedFiles()) {
+      byName.set(item.filename, item);
+    }
+  } catch {
+    // ignore disk errors
+  }
+
+  const { rows } = await query<{
+    filename: string;
+    mime_type: string;
+    size_bytes: number;
+    created_at: string | Date;
+  }>(
+    `SELECT filename, mime_type, size_bytes, created_at
+     FROM uploaded_media
+     ORDER BY created_at DESC`
+  );
+
+  for (const row of rows) {
+    byName.set(row.filename, {
+      filename: row.filename,
+      url: `/uploads/${row.filename}`,
+      mime_type: row.mime_type || getMimeFromFilename(row.filename),
+      size_bytes: Number(row.size_bytes) || 0,
+      created_at:
+        row.created_at instanceof Date
+          ? row.created_at.toISOString()
+          : String(row.created_at),
+    });
+  }
+
+  return Array.from(byName.values()).sort((a, b) =>
+    b.created_at.localeCompare(a.created_at)
+  );
+}
+
+export async function deleteUploadedMedia(filename: string): Promise<boolean> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename || safeName.startsWith(".")) {
+    return false;
+  }
+  await ensureDbReady();
+  let deletedDisk = false;
+  try {
+    deletedDisk = deleteUploadedFile(safeName);
+  } catch {
+    deletedDisk = false;
+  }
+  const res = await query<{ filename: string }>(
+    `DELETE FROM uploaded_media WHERE filename = $1 RETURNING filename`,
+    [safeName]
+  );
+  return deletedDisk || res.rows.length > 0;
 }
