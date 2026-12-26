@@ -25,6 +25,7 @@ async function ShellInner({
       <SiteHeader
         global={shell.global}
         highlightsNav={shell.highlights_nav}
+        courseCategories={shell.course_categories}
       />
       {showHighlightStrip && (
         <HighlightStrip

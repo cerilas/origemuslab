@@ -47,6 +47,7 @@ export async function POST(request: NextRequest) {
 
     const slug = String(formData.get("slug") || "");
     const courseCode = String(formData.get("course_code") || "");
+    const category = String(formData.get("category") || "Courses").trim() || "Courses";
     const titleEn = String(formData.get("title_en") || "");
     const titleTr = String(formData.get("title_tr") || "");
     const descriptionEn = String(formData.get("description_en") || "");
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
     const created = await createCoursePackageFromZip({
       slug,
       course_code: courseCode,
+      category,
       title_en: titleEn,
       title_tr: titleTr,
       description_en: descriptionEn,

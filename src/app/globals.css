@@ -2335,6 +2335,49 @@
     padding-block-start: 4px;
   }
 
+  /* Header Outputs Course Category Subchips */
+  .mega-subchips {
+    margin-block-start: 4px;
+    padding: 8px 10px 4px;
+    border-block-start: 1px solid var(--border-subtle);
+    display: grid;
+    gap: 6px;
+  }
+
+  .mega-subchips-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .mega-subchips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mega-subchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+
+  .mega-subchip:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    text-decoration: none;
+  }
+
   @media (max-width: 479px) {
     .profile-signout-btn,
     .profile-card-actions .btn {

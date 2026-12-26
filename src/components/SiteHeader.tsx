@@ -138,9 +138,11 @@ const MOBILE_GROUPS: Array<{
 export function SiteHeader({
   global,
   highlightsNav,
+  courseCategories = [],
 }: {
   global: GlobalSettings;
   highlightsNav?: { en: string; tr: string };
+  courseCategories?: Array<{ category: string; count: number }>;
 }) {
   const pathname = usePathname();
   const { lang, setLang, theme, toggleTheme, t } = useLang();
@@ -483,6 +485,28 @@ export function SiteHeader({
                             </span>
                           </Link>
                         ))}
+                        {courseCategories.length > 0 && (
+                          <div className="mega-subchips">
+                            <span className="mega-subchips-label mono">
+                              {t("MODULE CATEGORIES", "MODÜL KATEGORİLERİ")}
+                            </span>
+                            <div className="mega-subchips-row">
+                              {courseCategories.map((cat) => (
+                                <Link
+                                  key={cat.category}
+                                  href={`/courses?category=${encodeURIComponent(
+                                    cat.category
+                                  )}`}
+                                  className="mega-subchip"
+                                  onClick={closeDropdownNow}
+                                >
+                                  <span>{cat.category}</span>
+                                  <span className="mono muted">({cat.count})</span>
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </motion.div>
                   </div>

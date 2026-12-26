@@ -272,9 +272,20 @@ export async function getSiteShellData(): Promise<{
   highlights_nav: { en: string; tr: string };
   latest_highlight: HighlightItem | null;
   last_updated: string;
+  course_categories: Array<{ category: string; count: number }>;
 }> {
   await connection();
-  const data = await getSiteSettings();
+  const [data, catRes] = await Promise.all([
+    getSiteSettings(),
+    query<{ category: string; count: number }>(
+      `SELECT COALESCE(NULLIF(TRIM(category), ''), 'Courses') AS category,
+              COUNT(*)::int AS count
+       FROM course_packages
+       WHERE is_published = TRUE AND is_listed = TRUE
+       GROUP BY 1
+       ORDER BY MIN(sort_order) ASC, 1 ASC`
+    ).catch(() => ({ rows: [] as Array<{ category: string; count: number }> })),
+  ]);
   return {
     global: data.global,
     highlights_config: data.highlights_config,
@@ -284,6 +295,10 @@ export async function getSiteShellData(): Promise<{
     },
     latest_highlight: data.latest_highlight,
     last_updated: data.last_updated,
+    course_categories: catRes.rows.map((r) => ({
+      category: String(r.category || "Courses"),
+      count: Number(r.count || 0),
+    })),
   };
 }
 

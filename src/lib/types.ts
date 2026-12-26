@@ -429,10 +429,20 @@ export interface CourseValidationReport {
   checkedAt: string;
 }
 
+export const SUGGESTED_COURSE_CATEGORIES = [
+  "Courses",
+  "Workshops",
+  "Labs & Simulations",
+  "Seminars",
+  "Tutorials",
+  "Certificates",
+] as const;
+
 export interface CoursePackageItem {
   id: number;
   slug: string;
   course_code: string;
+  category: string;
   title_en: string;
   title_tr: string;
   description_en: string;

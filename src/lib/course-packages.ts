@@ -524,6 +524,7 @@ function mapRowToCoursePackage(row: Record<string, unknown>): CoursePackageItem 
     id: Number(row.id),
     slug: String(row.slug || ""),
     course_code: String(row.course_code || ""),
+    category: String(row.category || "").trim() || "Courses",
     title_en: String(row.title_en || ""),
     title_tr: String(row.title_tr || ""),
     description_en: String(row.description_en || ""),
@@ -567,7 +568,7 @@ export async function listCoursePackages(
   const where = includeUnpublished ? "" : "WHERE is_published = TRUE";
   const { rows } = await query<Record<string, unknown>>(
     `SELECT
-       id, slug, course_code, title_en, title_tr, description_en, description_tr,
+       id, slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
@@ -588,7 +589,7 @@ export async function getCoursePackageBySlug(
   const pubClause = includeUnpublished ? "" : "AND is_published = TRUE";
   const { rows } = await query<Record<string, unknown>>(
     `SELECT
-       id, slug, course_code, title_en, title_tr, description_en, description_tr,
+       id, slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
@@ -606,7 +607,7 @@ export async function getCoursePackageById(
   await ensureDbReady();
   const { rows } = await query<Record<string, unknown>>(
     `SELECT
-       id, slug, course_code, title_en, title_tr, description_en, description_tr,
+       id, slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
@@ -621,6 +622,7 @@ export async function getCoursePackageById(
 export async function createCoursePackageFromZip(params: {
   slug: string;
   course_code?: string;
+  category?: string;
   title_en?: string;
   title_tr?: string;
   description_en?: string;
@@ -661,19 +663,20 @@ export async function createCoursePackageFromZip(params: {
 
   const { rows } = await query<Record<string, unknown>>(
     `INSERT INTO course_packages (
-       slug, course_code, title_en, title_tr, description_en, description_tr,
+       slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order, updated_at
      )
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,$16,$17,$18,NOW())
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18,$19,NOW())
      RETURNING
-       id, slug, course_code, title_en, title_tr, description_en, description_tr,
+       id, slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text`,
     [
       slug,
       courseCode,
+      params.category?.trim() || "Courses",
       titleEn,
       titleTr,
       params.description_en?.trim() || "",
@@ -712,6 +715,7 @@ export async function updateCoursePackage(params: {
   id: number;
   slug?: string;
   course_code?: string;
+  category?: string;
   title_en?: string;
   title_tr?: string;
   description_en?: string;
@@ -796,26 +800,27 @@ export async function updateCoursePackage(params: {
     `UPDATE course_packages
      SET slug = $1,
          course_code = $2,
-         title_en = $3,
-         title_tr = $4,
-         description_en = $5,
-         description_tr = $6,
-         term_en = $7,
-         term_tr = $8,
-         cover_image = $9,
-         entry_file = $10,
-         source_zip_name = $11,
-         file_count = $12,
-         total_bytes = $13,
-         validation_report = $14::jsonb,
-         is_published = $15,
-         is_listed = $16,
-         members_only = $17,
-         sort_order = $18,
+         category = $3,
+         title_en = $4,
+         title_tr = $5,
+         description_en = $6,
+         description_tr = $7,
+         term_en = $8,
+         term_tr = $9,
+         cover_image = $10,
+         entry_file = $11,
+         source_zip_name = $12,
+         file_count = $13,
+         total_bytes = $14,
+         validation_report = $15::jsonb,
+         is_published = $16,
+         is_listed = $17,
+         members_only = $18,
+         sort_order = $19,
          updated_at = NOW()
-     WHERE id = $19
+     WHERE id = $20
      RETURNING
-       id, slug, course_code, title_en, title_tr, description_en, description_tr,
+       id, slug, course_code, category, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
        validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text`,
@@ -824,6 +829,9 @@ export async function updateCoursePackage(params: {
       params.course_code !== undefined
         ? params.course_code.trim()
         : current.course_code,
+      params.category !== undefined
+        ? params.category.trim() || "Courses"
+        : current.category || "Courses",
       titleEn,
       titleTr,
       params.description_en !== undefined

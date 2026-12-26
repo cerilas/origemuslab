@@ -20,10 +20,11 @@ import {
   X,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
-import type {
-  CoursePackageFileMeta,
-  CoursePackageItem,
-  CourseValidationReport,
+import {
+  SUGGESTED_COURSE_CATEGORIES,
+  type CoursePackageFileMeta,
+  type CoursePackageItem,
+  type CourseValidationReport,
 } from "@/lib/types";
 
 function formatBytes(bytes: number): string {
@@ -104,6 +105,8 @@ export function CoursesManager({
   );
   const [slugInput, setSlugInput] = useState("");
   const [courseCodeInput, setCourseCodeInput] = useState("");
+  const [categoryInput, setCategoryInput] = useState("Courses");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [titleEnInput, setTitleEnInput] = useState("");
   const [titleTrInput, setTitleTrInput] = useState("");
   const [descEnInput, setDescEnInput] = useState("");
@@ -175,6 +178,7 @@ export function CoursesManager({
     setEditingCourse(null);
     setSlugInput("");
     setCourseCodeInput("");
+    setCategoryInput("Courses");
     setTitleEnInput("");
     setTitleTrInput("");
     setDescEnInput("");
@@ -235,6 +239,7 @@ export function CoursesManager({
     setEditingCourse(course);
     setSlugInput(course.slug);
     setCourseCodeInput(course.course_code);
+    setCategoryInput(course.category || "Courses");
     setTitleEnInput(course.title_en);
     setTitleTrInput(course.title_tr);
     setDescEnInput(course.description_en);
@@ -304,6 +309,7 @@ export function CoursesManager({
       const fd = new FormData();
       fd.append("slug", normalizedSlug);
       fd.append("course_code", courseCodeInput.trim());
+      fd.append("category", categoryInput.trim() || "Courses");
       fd.append("title_en", titleEnInput.trim());
       fd.append("title_tr", titleTrInput.trim());
       fd.append("description_en", descEnInput.trim());
@@ -740,7 +746,45 @@ export function CoursesManager({
         </div>
       ) : (
         <div style={{ display: "grid", gap: "14px" }}>
-          {courses.map((course, idx) => (
+          {(() => {
+            const adminCategories = Array.from(
+              new Set(courses.map((c) => (c.category || "Courses").trim() || "Courses"))
+            );
+            if (adminCategories.length <= 1) return null;
+            return (
+              <div className="chip-nav" style={{ marginTop: 0 }}>
+                <button
+                  type="button"
+                  className={`chip ${categoryFilter === "all" ? "is-active" : ""}`}
+                  onClick={() => setCategoryFilter("all")}
+                >
+                  <span>{t("All Categories", "Tüm Kategoriler")} ({courses.length})</span>
+                </button>
+                {adminCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`chip ${categoryFilter === cat ? "is-active" : ""}`}
+                    onClick={() =>
+                      setCategoryFilter((prev) => (prev === cat ? "all" : cat))
+                    }
+                  >
+                    <span>
+                      {cat} ({courses.filter((c) => (c.category || "Courses") === cat).length})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+
+          {courses
+            .filter(
+              (c) =>
+                categoryFilter === "all" ||
+                (c.category || "Courses") === categoryFilter
+            )
+            .map((course, idx) => (
             <article key={course.id} className="sci-card">
               <div
                 style={{
@@ -791,6 +835,7 @@ export function CoursesManager({
                     {course.course_code && (
                       <span className="badge mono">{course.course_code}</span>
                     )}
+                    <span className="badge">{course.category || "Courses"}</span>
                     {course.members_only && (
                       <span className="badge badge-accent mono">
                         {t("MEMBERS ONLY", "ÜYELERE ÖZEL")}
@@ -1167,6 +1212,57 @@ export function CoursesManager({
                 </div>
               </div>
             )}
+
+            {/* Category Selector (Suggested or Custom) */}
+            {(() => {
+              const allKnownCats = Array.from(
+                new Set([
+                  ...SUGGESTED_COURSE_CATEGORIES,
+                  ...courses.map((c) => (c.category || "Courses").trim()).filter(Boolean),
+                ])
+              );
+              const isKnown = allKnownCats.includes(categoryInput);
+              return (
+                <div className="grid-2">
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Category (suggested or custom)", "Kategori (önerilen veya özel)")}
+                    </label>
+                    <select
+                      className="select"
+                      value={isKnown ? categoryInput : "__custom__"}
+                      onChange={(e) => {
+                        if (e.target.value === "__custom__") {
+                          setCategoryInput("");
+                        } else {
+                          setCategoryInput(e.target.value);
+                        }
+                      }}
+                    >
+                      {allKnownCats.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                      <option value="__custom__">
+                        {t("+ Custom category...", "+ Özel kategori yaz...")}
+                      </option>
+                    </select>
+                  </div>
+                  <div className="field-group">
+                    <label className="field-label">
+                      {t("Category Name (editable)", "Kategori Adı (özel yazabilirsiniz)")}
+                    </label>
+                    <input
+                      className="input"
+                      placeholder={t("e.g. Courses, Workshops, IE275...", "Örn. Courses, Workshops, Seminerler...")}
+                      value={categoryInput}
+                      onChange={(e) => setCategoryInput(e.target.value)}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Step 3: Titles & Descriptions (Auto-filled from <title> if left blank) */}
             <div className="grid-2">

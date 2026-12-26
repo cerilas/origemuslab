@@ -42,6 +42,9 @@ export async function PUT(
         course_code: fd.has("course_code")
           ? String(fd.get("course_code") || "")
           : undefined,
+        category: fd.has("category")
+          ? String(fd.get("category") || "Courses")
+          : undefined,
         title_en: fd.has("title_en") ? String(fd.get("title_en") || "") : undefined,
         title_tr: fd.has("title_tr") ? String(fd.get("title_tr") || "") : undefined,
         description_en: fd.has("description_en")
@@ -84,6 +87,8 @@ export async function PUT(
       slug: body.slug !== undefined ? String(body.slug) : undefined,
       course_code:
         body.course_code !== undefined ? String(body.course_code) : undefined,
+      category:
+        body.category !== undefined ? String(body.category) : undefined,
       title_en: body.title_en !== undefined ? String(body.title_en) : undefined,
       title_tr: body.title_tr !== undefined ? String(body.title_tr) : undefined,
       description_en:

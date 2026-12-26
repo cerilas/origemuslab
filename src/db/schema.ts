@@ -220,6 +220,7 @@ CREATE TABLE IF NOT EXISTS course_packages (
   id SERIAL PRIMARY KEY,
   slug TEXT UNIQUE NOT NULL,
   course_code TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Courses',
   title_en TEXT NOT NULL,
   title_tr TEXT NOT NULL,
   description_en TEXT NOT NULL DEFAULT '',
@@ -242,6 +243,7 @@ CREATE TABLE IF NOT EXISTS course_packages (
 
 ALTER TABLE course_packages ADD COLUMN IF NOT EXISTS cover_image TEXT NOT NULL DEFAULT '';
 ALTER TABLE course_packages ADD COLUMN IF NOT EXISTS members_only BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE course_packages ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'Courses';
 
 CREATE TABLE IF NOT EXISTS course_package_files (
   id SERIAL PRIMARY KEY,
