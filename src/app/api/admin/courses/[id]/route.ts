@@ -64,6 +64,9 @@ export async function PUT(
         is_listed: fd.has("is_listed")
           ? fd.get("is_listed") !== "false"
           : undefined,
+        members_only: fd.has("members_only")
+          ? fd.get("members_only") === "true"
+          : undefined,
         sort_order: fd.has("sort_order")
           ? Number(fd.get("sort_order") || 0)
           : undefined,
@@ -103,6 +106,10 @@ export async function PUT(
           : undefined,
       is_listed:
         body.is_listed !== undefined ? Boolean(body.is_listed) : undefined,
+      members_only:
+        body.members_only !== undefined
+          ? Boolean(body.members_only)
+          : undefined,
       sort_order:
         body.sort_order !== undefined ? Number(body.sort_order) : undefined,
     });

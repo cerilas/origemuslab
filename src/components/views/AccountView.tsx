@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Building2,
   KeyRound,
@@ -23,6 +24,12 @@ export function AccountView({
   initialMember: MemberProfile | null;
 }) {
   const { t } = useLang();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawNext = searchParams.get("next") || "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "";
+
   const [member, setMember] = useState<MemberProfile | null>(initialMember);
   const [mode, setMode] = useState<AuthMode>("login");
 
@@ -71,6 +78,10 @@ export function AccountView({
     setProfRole(m.title_role);
     setProfBio(m.bio);
     notifyHeader();
+    if (safeNext) {
+      router.push(safeNext);
+      router.refresh();
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -279,55 +290,61 @@ export function AccountView({
         </section>
 
         <section className="page-section">
-          <div className="container" style={{ maxWidth: "560px" }}>
-            <div className="sci-card" style={{ gap: "16px" }}>
-              <div className="seg-group" role="tablist" style={{ width: "100%" }}>
+          <div className="container account-shell">
+            <div className="sci-card account-card">
+              <div className="account-tablist" role="tablist">
                 <button
                   type="button"
                   role="tab"
-                  className="seg-btn"
+                  className="account-tab-btn"
                   aria-selected={mode === "login"}
-                  style={{ flex: 1 }}
                   onClick={() => {
                     setMode("login");
                     setErrorMsg("");
                     setStatusMsg("");
                   }}
                 >
-                  <LogIn size={13} style={{ marginRight: "5px" }} />
-                  {t("Sign In", "Giriş Yap")}
+                  <LogIn size={13} aria-hidden="true" />
+                  <span>{t("Sign In", "Giriş Yap")}</span>
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  className="seg-btn"
+                  className="account-tab-btn"
                   aria-selected={mode === "register"}
-                  style={{ flex: 1 }}
                   onClick={() => {
                     setMode("register");
                     setErrorMsg("");
                     setStatusMsg("");
                   }}
                 >
-                  <UserPlus size={13} style={{ marginRight: "5px" }} />
-                  {t("Sign Up", "Üye Ol")}
+                  <UserPlus size={13} aria-hidden="true" />
+                  <span>{t("Sign Up", "Üye Ol")}</span>
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  className="seg-btn"
+                  className="account-tab-btn"
                   aria-selected={mode === "forgot"}
-                  style={{ flex: 1 }}
                   onClick={() => {
                     setMode("forgot");
                     setErrorMsg("");
                     setStatusMsg("");
                   }}
                 >
-                  <KeyRound size={13} style={{ marginRight: "5px" }} />
-                  {t("Reset", "Şifre Sıfırla")}
+                  <KeyRound size={13} aria-hidden="true" />
+                  <span>{t("Reset", "Şifre Sıfırla")}</span>
                 </button>
               </div>
+
+              {safeNext && (
+                <div className="callout-note" style={{ borderColor: "var(--accent)" }}>
+                  {t(
+                    "This course module is available to signed-in Origemus members. Sign in or create a free account to continue.",
+                    "Bu ders paketi yalnızca Origemus üyelerine açıktır. Devam etmek için giriş yapın veya ücretsiz üye olun."
+                  )}
+                </div>
+              )}
 
               {errorMsg && (
                 <div className="callout-note" style={{ borderColor: "var(--danger)" }}>
@@ -377,15 +394,7 @@ export function AccountView({
                       onChange={(e) => setLoginPass(e.target.value)}
                     />
                   </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: "10px",
-                      flexWrap: "wrap",
-                    }}
-                  >
+                  <div className="account-form-actions">
                     <button
                       type="button"
                       className="btn btn-sm btn-ghost"

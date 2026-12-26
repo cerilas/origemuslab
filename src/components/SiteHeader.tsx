@@ -591,7 +591,7 @@ export function SiteHeader({
 
             <Link
               href="/account"
-              className="btn btn-sm header-desktop-ctrl"
+              className="btn btn-sm header-desktop-ctrl header-account-desktop"
               style={{ whiteSpace: "nowrap" }}
               aria-current={pathname.startsWith("/account") ? "page" : undefined}
             >

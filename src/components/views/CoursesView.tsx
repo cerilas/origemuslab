@@ -83,6 +83,11 @@ export function CoursesView({ courses }: { courses: CoursePackageItem[] }) {
                               )}
                             </span>
                           )}
+                          {course.members_only && (
+                            <span className="badge badge-accent mono">
+                              {t("MEMBERS ONLY", "ÜYELERE ÖZEL")}
+                            </span>
+                          )}
                         </div>
                         <span className="mono muted" style={{ fontSize: "12px" }}>
                           /{course.slug}

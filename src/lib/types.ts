@@ -447,6 +447,7 @@ export interface CoursePackageItem {
   validation_report: CourseValidationReport;
   is_published: boolean;
   is_listed: boolean;
+  members_only: boolean;
   sort_order: number;
   created_at: string;
   updated_at: string;

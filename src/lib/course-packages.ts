@@ -553,6 +553,7 @@ function mapRowToCoursePackage(row: Record<string, unknown>): CoursePackageItem 
     },
     is_published: Boolean(row.is_published),
     is_listed: row.is_listed !== undefined ? Boolean(row.is_listed) : true,
+    members_only: row.members_only !== undefined ? Boolean(row.members_only) : false,
     sort_order: Number(row.sort_order || 0),
     created_at: String(row.created_at || ""),
     updated_at: String(row.updated_at || ""),
@@ -568,7 +569,7 @@ export async function listCoursePackages(
     `SELECT
        id, slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order,
+       validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
      FROM course_packages
      ${where}
@@ -589,7 +590,7 @@ export async function getCoursePackageBySlug(
     `SELECT
        id, slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order,
+       validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
      FROM course_packages
      WHERE slug = $1 ${pubClause}
@@ -607,7 +608,7 @@ export async function getCoursePackageById(
     `SELECT
        id, slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order,
+       validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text
      FROM course_packages
      WHERE id = $1
@@ -629,6 +630,7 @@ export async function createCoursePackageFromZip(params: {
   cover_image?: string;
   is_published?: boolean;
   is_listed?: boolean;
+  members_only?: boolean;
   sort_order?: number;
   zipFileName: string;
   zipBuffer: Buffer;
@@ -661,13 +663,13 @@ export async function createCoursePackageFromZip(params: {
     `INSERT INTO course_packages (
        slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order, updated_at
+       validation_report, is_published, is_listed, members_only, sort_order, updated_at
      )
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,$16,$17,NOW())
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,$16,$17,$18,NOW())
      RETURNING
        id, slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order,
+       validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text`,
     [
       slug,
@@ -686,6 +688,7 @@ export async function createCoursePackageFromZip(params: {
       JSON.stringify(extracted.report),
       params.is_published !== false,
       params.is_listed !== false,
+      Boolean(params.members_only),
       Number(params.sort_order || 0),
     ]
   );
@@ -719,6 +722,7 @@ export async function updateCoursePackage(params: {
   entry_file?: string;
   is_published?: boolean;
   is_listed?: boolean;
+  members_only?: boolean;
   sort_order?: number;
   zipFileName?: string;
   zipBuffer?: Buffer;
@@ -806,13 +810,14 @@ export async function updateCoursePackage(params: {
          validation_report = $14::jsonb,
          is_published = $15,
          is_listed = $16,
-         sort_order = $17,
+         members_only = $17,
+         sort_order = $18,
          updated_at = NOW()
-     WHERE id = $18
+     WHERE id = $19
      RETURNING
        id, slug, course_code, title_en, title_tr, description_en, description_tr,
        term_en, term_tr, cover_image, entry_file, source_zip_name, file_count, total_bytes,
-       validation_report, is_published, is_listed, sort_order,
+       validation_report, is_published, is_listed, members_only, sort_order,
        created_at::text, updated_at::text`,
     [
       nextSlug,
@@ -841,6 +846,9 @@ export async function updateCoursePackage(params: {
         ? params.is_published
         : current.is_published,
       params.is_listed !== undefined ? params.is_listed : current.is_listed,
+      params.members_only !== undefined
+        ? Boolean(params.members_only)
+        : current.members_only,
       params.sort_order !== undefined
         ? Number(params.sort_order)
         : current.sort_order,

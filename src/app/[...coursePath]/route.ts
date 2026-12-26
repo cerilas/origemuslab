@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { getMemberFromSession } from "@/lib/member-auth";
 import {
   getCoursePackageBySlug,
   readCoursePackageFile,
@@ -340,6 +341,40 @@ export async function GET(
 
   const pathname = request.nextUrl.pathname;
 
+  if (pkg.members_only) {
+    const [member, admin] = await Promise.all([
+      getMemberFromSession(),
+      getAdminSession(),
+    ]);
+    if (!member && !admin) {
+      const accept = request.headers.get("accept") || "";
+      const relLower = (coursePath.length === 1 ? "" : coursePath.slice(1).join("/")).toLowerCase();
+      const wantsHtml =
+        coursePath.length === 1 ||
+        relLower === "" ||
+        relLower.endsWith(".html") ||
+        relLower.endsWith(".htm") ||
+        !relLower.includes(".") ||
+        accept.includes("text/html");
+
+      if (wantsHtml) {
+        const nextPath = `${pathname}${request.nextUrl.search}`;
+        const loginUrl = new URL(
+          `/account?next=${encodeURIComponent(nextPath)}`,
+          request.url
+        );
+        const res = NextResponse.redirect(loginUrl, 307);
+        res.headers.set("Cache-Control", "no-store");
+        return res;
+      }
+
+      return NextResponse.json(
+        { error: "Members-only course content requires sign-in." },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+
   // Ensure trailing slash on root course URL (/ie275 -> /ie275/) so relative assets & hash links resolve cleanly
   if (coursePath.length === 1 && !pathname.endsWith("/")) {
     const targetUrl = new URL(
@@ -391,7 +426,9 @@ export async function GET(
             "Content-Range": `bytes ${start}-${end}/${total}`,
             "Content-Length": String(chunk.byteLength),
             "Accept-Ranges": "bytes",
-            "Cache-Control": "public, max-age=60, must-revalidate",
+            "Cache-Control": pkg.members_only
+              ? "private, no-store"
+              : "public, max-age=60, must-revalidate",
             "X-Content-Type-Options": "nosniff",
           },
         });
@@ -410,7 +447,9 @@ export async function GET(
       "Content-Type": file.mimeType,
       "Content-Length": String(body.byteLength),
       "Accept-Ranges": "bytes",
-      "Cache-Control": isHtml
+      "Cache-Control": pkg.members_only
+        ? "private, no-store"
+        : isHtml
         ? "no-cache"
         : "public, max-age=120, must-revalidate",
       "X-Content-Type-Options": "nosniff",

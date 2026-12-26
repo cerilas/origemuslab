@@ -115,6 +115,7 @@ export function CoursesManager({
   const [sortOrderInput, setSortOrderInput] = useState(0);
   const [isPublishedInput, setIsPublishedInput] = useState(true);
   const [isListedInput, setIsListedInput] = useState(true);
+  const [membersOnlyInput, setMembersOnlyInput] = useState(false);
   const [selectedZipFile, setSelectedZipFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [reorderingId, setReorderingId] = useState<number | null>(null);
@@ -184,6 +185,7 @@ export function CoursesManager({
     setSortOrderInput(courses.length + 1);
     setIsPublishedInput(true);
     setIsListedInput(true);
+    setMembersOnlyInput(false);
     setSelectedZipFile(null);
     setFormError("");
     setUploadPct(0);
@@ -243,6 +245,7 @@ export function CoursesManager({
     setSortOrderInput(course.sort_order);
     setIsPublishedInput(course.is_published);
     setIsListedInput(course.is_listed);
+    setMembersOnlyInput(Boolean(course.members_only));
     setSelectedZipFile(null);
     setFormError("");
     setUploadPct(0);
@@ -311,6 +314,7 @@ export function CoursesManager({
       fd.append("sort_order", String(sortOrderInput));
       fd.append("is_published", isPublishedInput ? "true" : "false");
       fd.append("is_listed", isListedInput ? "true" : "false");
+      fd.append("members_only", membersOnlyInput ? "true" : "false");
       if (selectedZipFile) {
         fd.append("file", selectedZipFile);
       }
@@ -786,6 +790,11 @@ export function CoursesManager({
                     </span>
                     {course.course_code && (
                       <span className="badge mono">{course.course_code}</span>
+                    )}
+                    {course.members_only && (
+                      <span className="badge badge-accent mono">
+                        {t("MEMBERS ONLY", "ÜYELERE ÖZEL")}
+                      </span>
                     )}
                     {(course.term_en || course.term_tr) && (
                       <span className="badge">
@@ -1349,6 +1358,27 @@ export function CoursesManager({
                   {t(
                     "Also list in the public /courses directory (uncheck for direct-link-only access)",
                     "Sitedeki /courses (Dersler) dizininde de listele (yalnızca linki bilenlerin girmesi için işareti kaldırın)"
+                  )}
+                </span>
+              </label>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={membersOnlyInput}
+                  onChange={(e) => setMembersOnlyInput(e.target.checked)}
+                />
+                <span>
+                  {t(
+                    "Restrict this package to signed-in site members only",
+                    "Bu pakete yalnızca site üyeleri erişebilsin (Üye girişi zorunlu)"
                   )}
                 </span>
               </label>

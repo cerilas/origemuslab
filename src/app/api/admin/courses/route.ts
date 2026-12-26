@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
     const coverImage = String(formData.get("cover_image") || "");
     const isPublished = formData.get("is_published") !== "false";
     const isListed = formData.get("is_listed") !== "false";
+    const membersOnly = formData.get("members_only") === "true";
     const sortOrder = Number(formData.get("sort_order") || 0);
 
     const arrayBuffer = await file.arrayBuffer();
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       cover_image: coverImage,
       is_published: isPublished,
       is_listed: isListed,
+      members_only: membersOnly,
       sort_order: sortOrder,
       zipFileName: file.name,
       zipBuffer,
