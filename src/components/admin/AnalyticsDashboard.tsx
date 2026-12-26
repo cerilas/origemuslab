@@ -1062,7 +1062,7 @@ export function AnalyticsDashboard() {
               role="region"
               aria-label={t("Course Summary Table", "Ders Özet Tablosu")}
             >
-              <table className="admin-table">
+              <table className="admin-table admin-table-cards">
                 <thead>
                   <tr>
                     <th>{t("Course & URL", "Ders & Alt URL")}</th>
@@ -1083,7 +1083,10 @@ export function AnalyticsDashboard() {
                     )
                     .map((c) => (
                       <tr key={c.id}>
-                        <td className="admin-cell-wrap">
+                        <td
+                          className="admin-cell-wrap admin-card-lead"
+                          data-label={t("Course & URL", "Ders & Alt URL")}
+                        >
                           <div style={{ fontWeight: 700 }}>
                             {c.course_code ? `${c.course_code} · ` : ""}
                             {t(c.title_en, c.title_tr)}
@@ -1098,18 +1101,40 @@ export function AnalyticsDashboard() {
                             /{c.slug}/
                           </a>
                         </td>
-                        <td className="mono">
+                        <td
+                          className="mono"
+                          data-label={t("Clicks / Views", "Toplam Tıklama")}
+                        >
                           <strong>{c.views}</strong>
                         </td>
-                        <td className="mono">{c.uniqueVisitors}</td>
-                        <td className="mono">{c.sessions}</td>
-                        <td className="mono">
+                        <td
+                          className="mono"
+                          data-label={t("Unique", "Tekil Kişi")}
+                        >
+                          {c.uniqueVisitors}
+                        </td>
+                        <td
+                          className="mono"
+                          data-label={t("Sessions", "Oturum")}
+                        >
+                          {c.sessions}
+                        </td>
+                        <td
+                          className="mono"
+                          data-label={t("Avg. Page Time", "Ort. Sayfa Süresi")}
+                        >
                           {formatDuration(c.avgVisitDurationSeconds, lang)}
                         </td>
-                        <td className="mono">
+                        <td
+                          className="mono"
+                          data-label={t("Avg. Session Time", "Ort. Oturum Süresi")}
+                        >
                           {formatDuration(c.avgSessionDurationSeconds, lang)}
                         </td>
-                        <td className="mono muted">
+                        <td
+                          className="mono muted"
+                          data-label={t("Last Visit", "Son Ziyaret")}
+                        >
                           {c.lastVisitedAt ? formatTime(c.lastVisitedAt) : "—"}
                         </td>
                       </tr>
@@ -1164,7 +1189,7 @@ export function AnalyticsDashboard() {
                         "Ders Alt-URL Tıklama Detayları"
                       )}
                     >
-                      <table className="admin-table">
+                      <table className="admin-table admin-table-cards">
                         <thead>
                           <tr>
                             <th>{t("Visited URL Path", "Tıklanan / URL Adresi")}</th>
@@ -1178,7 +1203,10 @@ export function AnalyticsDashboard() {
                         <tbody>
                           {activeSubpaths.map((sp) => (
                             <tr key={`${sp.courseSlug}-${sp.path}`}>
-                              <td style={{ minWidth: "220px" }}>
+                              <td
+                                className="admin-card-lead"
+                                data-label={t("Visited URL Path", "Tıklanan / URL Adresi")}
+                              >
                                 <a
                                   href={sp.path}
                                   target="_blank"
@@ -1206,17 +1234,34 @@ export function AnalyticsDashboard() {
                                   />
                                 </div>
                               </td>
-                              <td className="mono">
+                              <td
+                                className="mono"
+                                data-label={t("Clicks", "Tıklanma")}
+                              >
                                 <strong>{sp.views}</strong>
                               </td>
-                              <td className="mono">{sp.visitors}</td>
-                              <td className="mono">
+                              <td
+                                className="mono"
+                                data-label={t("Unique", "Tekil")}
+                              >
+                                {sp.visitors}
+                              </td>
+                              <td
+                                className="mono"
+                                data-label={t("Avg. Duration", "Ort. Süre")}
+                              >
                                 {formatDuration(sp.avgDuration, lang)}
                               </td>
-                              <td className="mono muted">
+                              <td
+                                className="mono muted"
+                                data-label={t("Total Time", "Toplam Süre")}
+                              >
                                 {formatDuration(sp.totalDuration, lang)}
                               </td>
-                              <td className="mono muted">
+                              <td
+                                className="mono muted"
+                                data-label={t("Last Seen", "Son Görülme")}
+                              >
                                 {formatTime(sp.lastSeenAt)}
                               </td>
                             </tr>
@@ -1257,7 +1302,7 @@ export function AnalyticsDashboard() {
             role="region"
             aria-label={t("Recent Visitor Sessions", "Son Ziyaret Oturumları")}
           >
-            <table className="admin-table">
+            <table className="admin-table admin-table-cards">
               <thead>
                 <tr>
                   <th>{t("Location", "Konum (İl / Ülke)")}</th>
@@ -1272,7 +1317,10 @@ export function AnalyticsDashboard() {
               <tbody>
                 {(data?.recentSessions || []).map((s) => (
                   <tr key={s.session_id}>
-                    <td>
+                    <td
+                      className="admin-card-lead"
+                      data-label={t("Location", "Konum (İl / Ülke)")}
+                    >
                       <strong>
                         {s.region && s.region !== "Unknown" ? s.region : s.city || "—"}
                       </strong>
@@ -1280,14 +1328,35 @@ export function AnalyticsDashboard() {
                         <span className="muted"> · {s.country_name}</span>
                       ) : null}
                     </td>
-                    <td className="mono">{s.entry_path}</td>
-                    <td className="mono">{s.pages}</td>
-                    <td className="mono">{formatDuration(s.duration_seconds, lang)}</td>
-                    <td>{s.referrer}</td>
-                    <td className="muted">
+                    <td
+                      className="mono"
+                      data-label={t("Entry Page", "Giriş Sayfası")}
+                      style={{ wordBreak: "break-all" }}
+                    >
+                      {s.entry_path}
+                    </td>
+                    <td className="mono" data-label={t("Pages", "Sayfa")}>
+                      {s.pages}
+                    </td>
+                    <td
+                      className="mono"
+                      data-label={t("Duration", "Oturum Süresi")}
+                    >
+                      {formatDuration(s.duration_seconds, lang)}
+                    </td>
+                    <td data-label={t("Source", "Kaynak")}>{s.referrer}</td>
+                    <td
+                      className="muted"
+                      data-label={t("Device", "Cihaz")}
+                    >
                       {s.device_type} · {s.browser}
                     </td>
-                    <td className="mono muted">{formatTime(s.last_seen_at)}</td>
+                    <td
+                      className="mono muted"
+                      data-label={t("Time", "Zaman")}
+                    >
+                      {formatTime(s.last_seen_at)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

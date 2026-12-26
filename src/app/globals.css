@@ -1940,6 +1940,14 @@
     overflow-x: clip;
   }
 
+  .admin-panel > *,
+  .admin-panel > * > *,
+  .admin-panel .sci-card,
+  .admin-panel .admin-table-wrap {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
   @media (min-width: 640px) {
     .admin-panel {
       padding: 22px;
@@ -2033,6 +2041,71 @@
 
   .admin-table td:last-child {
     white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    .admin-table.admin-table-cards {
+      display: block;
+    }
+
+    .admin-table.admin-table-cards thead {
+      display: none;
+    }
+
+    .admin-table.admin-table-cards tbody {
+      display: grid;
+      gap: 10px;
+    }
+
+    .admin-table.admin-table-cards tr {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-base);
+    }
+
+    .admin-table.admin-table-cards td {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 0;
+      border-block-end: 1px dashed color-mix(in srgb, var(--border-subtle) 65%, transparent);
+      font-size: 12.5px;
+      text-align: end;
+      min-inline-size: 0;
+      max-inline-size: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-table.admin-table-cards td:last-child {
+      border-block-end: none;
+      white-space: normal;
+    }
+
+    .admin-table.admin-table-cards td::before {
+      content: attr(data-label);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      text-align: start;
+      flex-shrink: 0;
+    }
+
+    .admin-table.admin-table-cards td.admin-card-lead {
+      display: grid;
+      gap: 4px;
+      text-align: start;
+      padding-block-end: 8px;
+      margin-block-end: 2px;
+      border-block-end: 1px solid var(--border-subtle);
+    }
   }
 
   .admin-dialog {
