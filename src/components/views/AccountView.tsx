@@ -546,6 +546,13 @@ export function AccountView({
     );
   }
 
+  const initials = (member.full_name || member.email || "U")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+
   return (
     <>
       <section className="page-hero">
@@ -553,24 +560,27 @@ export function AccountView({
           <div className="kicker">
             {t("ORIGEMUS // MY PROFILE", "ORIGEMUS // PROFİLİM")}
           </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              gap: "16px",
-              flexWrap: "wrap",
-            }}
-          >
-            <div>
-              <h1 className="page-title">{member.full_name}</h1>
-              <p className="lead-text" style={{ marginBottom: 0 }}>
-                {member.email}
-                {member.title_role ? ` · ${member.title_role}` : ""}
-                {member.affiliation ? ` · ${member.affiliation}` : ""}
-              </p>
+          <div className="profile-hero-row">
+            <div className="profile-hero-identity">
+              <div className="profile-hero-avatar mono" aria-hidden="true">
+                {initials || "U"}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <h1 className="page-title" style={{ marginBottom: "4px" }}>
+                  {member.full_name}
+                </h1>
+                <p className="lead-text profile-hero-sub">
+                  <span>{member.email}</span>
+                  {member.title_role ? <span> · {member.title_role}</span> : null}
+                  {member.affiliation ? <span> · {member.affiliation}</span> : null}
+                </p>
+              </div>
             </div>
-            <button type="button" className="btn btn-sm" onClick={handleLogout}>
+            <button
+              type="button"
+              className="btn btn-sm profile-signout-btn"
+              onClick={handleLogout}
+            >
               <LogOut size={14} />
               <span>{t("Sign Out", "Çıkış Yap")}</span>
             </button>
@@ -579,109 +589,126 @@ export function AccountView({
       </section>
 
       <section className="page-section">
-        <div className="container" style={{ display: "grid", gap: "20px" }}>
+        <div className="container">
           {errorMsg && (
-            <div className="callout-note" style={{ borderColor: "var(--danger)" }}>
+            <div className="callout-note mb-3" style={{ borderColor: "var(--danger)" }}>
               {errorMsg}
             </div>
           )}
-          {statusMsg && <div className="callout-note">{statusMsg}</div>}
+          {statusMsg && <div className="callout-note mb-3">{statusMsg}</div>}
 
-          <div className="grid-2">
+          <div className="profile-grid">
             {/* Profile Details Card */}
             <form
               onSubmit={handleUpdateProfile}
-              className="sci-card"
-              style={{ gap: "14px" }}
+              className="sci-card profile-card"
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div className="profile-card-head">
                 <User size={16} style={{ color: "var(--accent)" }} />
-                <h2 style={{ margin: 0, fontSize: "17px" }}>
-                  {t("Profile Information", "Profil Bilgilerim")}
-                </h2>
+                <h2>{t("Profile Information", "Profil Bilgilerim")}</h2>
+              </div>
+
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="prof-name" className="field-label">
+                    {t("Full Name", "Ad Soyad")}
+                  </label>
+                  <input
+                    id="prof-name"
+                    className="input"
+                    required
+                    value={profName}
+                    onChange={(e) => setProfName(e.target.value)}
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label htmlFor="prof-email" className="field-label">
+                    {t("Email Address", "E-posta Adresi")}
+                  </label>
+                  <input
+                    id="prof-email"
+                    className="input"
+                    disabled
+                    value={member.email}
+                  />
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="prof-affil" className="field-label">
+                    <Building2 size={12} style={{ marginRight: "4px" }} />
+                    {t("Affiliation / University", "Kurum / Üniversite")}
+                  </label>
+                  <input
+                    id="prof-affil"
+                    className="input"
+                    value={profAffiliation}
+                    onChange={(e) => setProfAffiliation(e.target.value)}
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label htmlFor="prof-role" className="field-label">
+                    {t("Title / Role", "Ünvan / Rol")}
+                  </label>
+                  <input
+                    id="prof-role"
+                    className="input"
+                    value={profRole}
+                    onChange={(e) => setProfRole(e.target.value)}
+                  />
+                </div>
               </div>
 
               <div className="field-group">
-                <label className="field-label">
-                  {t("Full Name", "Ad Soyad")}
-                </label>
-                <input
-                  className="input"
-                  required
-                  value={profName}
-                  onChange={(e) => setProfName(e.target.value)}
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">
-                  {t("Email Address", "E-posta Adresi")}
-                </label>
-                <input className="input" disabled value={member.email} />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">
-                  <Building2 size={12} style={{ marginRight: "4px" }} />
-                  {t("Affiliation / University", "Kurum / Üniversite")}
-                </label>
-                <input
-                  className="input"
-                  value={profAffiliation}
-                  onChange={(e) => setProfAffiliation(e.target.value)}
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">
-                  {t("Title / Role", "Ünvan / Rol")}
-                </label>
-                <input
-                  className="input"
-                  value={profRole}
-                  onChange={(e) => setProfRole(e.target.value)}
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">
-                  {t("Research Interests / Bio", "Araştırma İlgi Alanları / Biyografi")}
+                <label htmlFor="prof-bio" className="field-label">
+                  {t(
+                    "Research Interests / Bio",
+                    "Araştırma İlgi Alanları / Biyografi"
+                  )}
                 </label>
                 <textarea
+                  id="prof-bio"
                   className="textarea"
                   value={profBio}
                   onChange={(e) => setProfBio(e.target.value)}
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-                <Save size={14} />
-                <span>
-                  {busy
-                    ? t("Saving...", "Kaydediliyor...")
-                    : t("Save Profile", "Profili Kaydet")}
-                </span>
-              </button>
+              <div className="profile-card-actions">
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={busy}
+                >
+                  <Save size={14} />
+                  <span>
+                    {busy
+                      ? t("Saving...", "Kaydediliyor...")
+                      : t("Save Profile", "Profili Kaydet")}
+                  </span>
+                </button>
+              </div>
             </form>
 
             {/* Change Password Card */}
             <form
               onSubmit={handleChangePassword}
-              className="sci-card"
-              style={{ gap: "14px", alignContent: "start" }}
+              className="sci-card profile-card"
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div className="profile-card-head">
                 <KeyRound size={16} style={{ color: "var(--accent)" }} />
-                <h2 style={{ margin: 0, fontSize: "17px" }}>
-                  {t("Change Password", "Şifre Güncelle")}
-                </h2>
+                <h2>{t("Change Password", "Şifre Güncelle")}</h2>
               </div>
 
               <div className="field-group">
-                <label className="field-label">
+                <label htmlFor="prof-curr-pass" className="field-label">
                   {t("Current Password", "Mevcut Şifre")}
                 </label>
                 <input
+                  id="prof-curr-pass"
                   type="password"
                   className="input"
                   required
@@ -691,10 +718,14 @@ export function AccountView({
               </div>
 
               <div className="field-group">
-                <label className="field-label">
-                  {t("New Password (min 6 chars)", "Yeni Şifre (en az 6 karakter)")}
+                <label htmlFor="prof-new-pass" className="field-label">
+                  {t(
+                    "New Password (min 6 chars)",
+                    "Yeni Şifre (en az 6 karakter)"
+                  )}
                 </label>
                 <input
+                  id="prof-new-pass"
                   type="password"
                   className="input"
                   required
@@ -705,10 +736,11 @@ export function AccountView({
               </div>
 
               <div className="field-group">
-                <label className="field-label">
+                <label htmlFor="prof-conf-pass" className="field-label">
                   {t("Confirm New Password", "Yeni Şifre (Tekrar)")}
                 </label>
                 <input
+                  id="prof-conf-pass"
                   type="password"
                   className="input"
                   required
@@ -718,10 +750,12 @@ export function AccountView({
                 />
               </div>
 
-              <button type="submit" className="btn btn-sm" disabled={busy}>
-                <KeyRound size={14} />
-                <span>{t("Update Password", "Şifreyi Güncelle")}</span>
-              </button>
+              <div className="profile-card-actions">
+                <button type="submit" className="btn btn-sm" disabled={busy}>
+                  <KeyRound size={14} />
+                  <span>{t("Update Password", "Şifreyi Güncelle")}</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>
