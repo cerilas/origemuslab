@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   Sun,
+  User,
   X,
 } from "lucide-react";
 import { useLang } from "./LanguageProvider";
@@ -146,8 +147,32 @@ export function SiteHeader({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<"research" | "outputs" | null>(null);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [memberName, setMemberName] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const syncMember = () => {
+      fetch("/api/member/me")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { authenticated?: boolean; member?: { full_name?: string } } | null) => {
+          if (!active) return;
+          setMemberName(
+            d?.authenticated && d.member?.full_name
+              ? d.member.full_name.split(" ")[0]
+              : null
+          );
+        })
+        .catch(() => {});
+    };
+    syncMember();
+    window.addEventListener("origemus-member-change", syncMember);
+    return () => {
+      active = false;
+      window.removeEventListener("origemus-member-change", syncMember);
+    };
+  }, []);
 
   const openDropdown = (menu: "research" | "outputs") => {
     if (closeTimerRef.current) {
@@ -564,6 +589,16 @@ export function SiteHeader({
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
+            <Link
+              href="/account"
+              className="btn btn-sm header-desktop-ctrl"
+              style={{ whiteSpace: "nowrap" }}
+              aria-current={pathname.startsWith("/account") ? "page" : undefined}
+            >
+              <User size={13} />
+              <span>{memberName || t("Sign In", "Üye Girişi")}</span>
+            </Link>
+
             <button
               type="button"
               className="icon-btn nav-toggle"
@@ -673,6 +708,19 @@ export function SiteHeader({
                   <Search size={14} aria-hidden="true" />
                   <span>{t("Search", "Ara")}</span>
                 </button>
+
+                <Link
+                  href="/account"
+                  className="icon-btn mobile-menu-ctrl-btn"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <User size={14} aria-hidden="true" />
+                  <span>
+                    {memberName
+                      ? `${memberName} (${t("Profile", "Profilim")})`
+                      : t("Sign In / Register", "Üye Girişi / Ol")}
+                  </span>
+                </Link>
               </div>
             </motion.nav>
           )}

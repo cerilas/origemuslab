@@ -428,3 +428,49 @@ export async function sendAdminCredentialsEmail({
     html,
   });
 }
+
+export async function sendMemberPasswordResetEmail({
+  to,
+  fullName,
+  resetUrl,
+}: {
+  to: string;
+  fullName: string;
+  resetUrl: string;
+}): Promise<MailSendResult> {
+  const safeName = escapeHtml(fullName || to);
+  const safeUrl = escapeHtml(resetUrl);
+
+  const html = `
+    <div style="font-family:Inter,Roboto,Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#ffffff;">
+      <div style="background:#0a1a2f;color:#ffffff;padding:18px 22px;">
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#2dd4bf;font-weight:700;">ORIGEMUS DECISION LAB</div>
+        <h2 style="margin:6px 0 0;font-size:18px;font-weight:700;">Şifre Sıfırlama Bağlantısı</h2>
+      </div>
+      <div style="padding:20px 22px;color:#0a1a2f;">
+        <p style="margin:0 0 12px;font-size:14px;">Merhaba <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#334155;">
+          Origemus hesabınız için şifre sıfırlama talebi aldık. Yeni şifrenizi belirlemek için aşağıdaki bağlantıya tıklayabilirsiniz (bağlantı 1 saat geçerlidir):
+        </p>
+        <p style="margin:0 0 18px;">
+          <a href="${safeUrl}" style="display:inline-block;background:#0d7a78;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:6px;">
+            Şifremi Sıfırla
+          </a>
+        </p>
+        <p style="margin:0 0 8px;font-size:12px;color:#64748b;word-break:break-all;">
+          Buton çalışmazsa bu adresi tarayıcınıza yapıştırın: <br/>
+          <a href="${safeUrl}" style="color:#0d7a78;">${safeUrl}</a>
+        </p>
+        <p style="margin:12px 0 0;font-size:12px;color:#64748b;">
+          Bu talebi siz oluşturmadıysanız bu e-postayı görmezden gelebilirsiniz.
+        </p>
+      </div>
+    </div>
+  `.trim();
+
+  return sendCerilasMail({
+    to,
+    subject: "[Origemus] Şifre Sıfırlama Talebi",
+    html,
+  });
+}
