@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
   Check,
   CheckCircle2,
   Copy,
@@ -115,6 +117,7 @@ export function CoursesManager({
   const [isListedInput, setIsListedInput] = useState(true);
   const [selectedZipFile, setSelectedZipFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [reorderingId, setReorderingId] = useState<number | null>(null);
   const [uploadPct, setUploadPct] = useState(0);
   const [formError, setFormError] = useState("");
 
@@ -185,6 +188,45 @@ export function CoursesManager({
     setFormError("");
     setUploadPct(0);
     formDialogRef.current?.showModal();
+  };
+
+  const handleMoveCourse = async (idx: number, dir: -1 | 1) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= courses.length || reorderingId !== null) {
+      return;
+    }
+    const next = [...courses];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+
+    const normalized = next.map((item, i) => ({ ...item, sort_order: i }));
+    const previous = courses;
+    setCourses(normalized);
+    setReorderingId(moved.id);
+
+    try {
+      const changed = normalized.filter(
+        (item, i) => previous[i]?.id !== item.id || previous[i]?.sort_order !== i
+      );
+      const responses = await Promise.all(
+        changed.map((item) =>
+          fetch(`/api/admin/courses/${item.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sort_order: item.sort_order }),
+          })
+        )
+      );
+      if (responses.some((r) => !r.ok)) {
+        setCourses(previous);
+      } else {
+        onMutate?.();
+      }
+    } catch {
+      setCourses(previous);
+    } finally {
+      setReorderingId(null);
+    }
   };
 
   const openEditModal = (course: CoursePackageItem) => {
@@ -694,7 +736,7 @@ export function CoursesManager({
         </div>
       ) : (
         <div style={{ display: "grid", gap: "14px" }}>
-          {courses.map((course) => (
+          {courses.map((course, idx) => (
             <article key={course.id} className="sci-card">
               <div
                 style={{
@@ -730,6 +772,9 @@ export function CoursesManager({
                   )}
                   <div style={{ display: "grid", gap: "6px", minWidth: 0 }}>
                   <div className="meta-row">
+                    <span className="badge mono" title={t("Display Order", "Sitede Görünme Sırası")}>
+                      #{idx + 1}
+                    </span>
                     <span
                       className={`badge ${
                         course.is_published ? "badge-accent" : ""
@@ -820,6 +865,31 @@ export function CoursesManager({
                     alignItems: "center",
                   }}
                 >
+                  <div className="admin-inline-row" style={{ gap: "4px" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={idx === 0 || reorderingId !== null}
+                      onClick={() => handleMoveCourse(idx, -1)}
+                      aria-label={t("Move up", "Yukarı taşı")}
+                      title={t("Move up", "Yukarı taşı")}
+                    >
+                      <ArrowUp size={13} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={
+                        idx === courses.length - 1 || reorderingId !== null
+                      }
+                      onClick={() => handleMoveCourse(idx, 1)}
+                      aria-label={t("Move down", "Aşağı taşı")}
+                      title={t("Move down", "Aşağı taşı")}
+                    >
+                      <ArrowDown size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+
                   <a
                     href={`/${course.slug}/`}
                     target="_blank"
@@ -1282,6 +1352,18 @@ export function CoursesManager({
                   )}
                 </span>
               </label>
+
+              <div className="field-group" style={{ maxWidth: "220px", marginTop: "4px" }}>
+                <label className="field-label">
+                  {t("Display Order (smaller = first)", "Sıralama Numarası (küçük olan üstte)")}
+                </label>
+                <input
+                  type="number"
+                  className="input"
+                  value={sortOrderInput}
+                  onChange={(e) => setSortOrderInput(Number(e.target.value) || 0)}
+                />
+              </div>
             </div>
           </div>
 
