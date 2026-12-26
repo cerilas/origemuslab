@@ -22,26 +22,15 @@ import { PeopleManager } from "./PeopleManager";
 import { SiteSettingsEditor } from "./SiteSettingsEditor";
 import { InboxManager, MediaManager, SecurityManager } from "./MediaAndInbox";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
+import { UsersManager } from "./UsersManager";
+import {
+  hasTabPermission,
+  type AdminTabId,
+  type AdminUserProfile,
+} from "@/lib/admin-permissions";
 import type { FullSiteData } from "@/lib/types";
 
-type TabId =
-  | "overview"
-  | "analytics"
-  | "courses"
-  | "global"
-  | "home"
-  | "about"
-  | "pages_meta"
-  | "programs"
-  | "projects"
-  | "models"
-  | "publications"
-  | "people"
-  | "training"
-  | "highlights"
-  | "media"
-  | "inbox"
-  | "security";
+type TabId = AdminTabId;
 
 interface Counts {
   programs: number;
@@ -58,11 +47,13 @@ interface Counts {
 export function AdminDashboard({
   initialAuthenticated,
   initialUsername,
+  initialUser,
   initialSiteData,
   initialCounts,
 }: {
   initialAuthenticated: boolean;
   initialUsername: string;
+  initialUser?: AdminUserProfile | null;
   initialSiteData: FullSiteData;
   initialCounts: Counts;
 }) {
@@ -70,7 +61,39 @@ export function AdminDashboard({
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [siteData, setSiteData] = useState<FullSiteData>(initialSiteData);
   const [counts, setCounts] = useState<Counts>(initialCounts);
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const currentUser: AdminUserProfile = initialUser || {
+    id: 0,
+    username: initialUsername,
+    full_name: initialUsername,
+    email: "",
+    role: "super_admin",
+    permissions: [],
+    is_active: true,
+  };
+  const canAccess = (tabId: TabId) => hasTabPermission(currentUser, tabId);
+  const [activeTab, setActiveTab] = useState<TabId>(() => {
+    const order: TabId[] = [
+      "overview",
+      "analytics",
+      "courses",
+      "global",
+      "home",
+      "about",
+      "pages_meta",
+      "programs",
+      "projects",
+      "models",
+      "publications",
+      "people",
+      "training",
+      "highlights",
+      "media",
+      "inbox",
+      "users",
+      "security",
+    ];
+    return order.find((id) => hasTabPermission(currentUser, id)) || "overview";
+  });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -112,7 +135,7 @@ export function AdminDashboard({
     }
   };
 
-  const tabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
+  const allTabs: Array<{ id: TabId; en: string; tr: string; badge?: number }> = [
     { id: "overview", en: "Overview", tr: "Genel Bakış" },
     { id: "analytics", en: "Statistics", tr: "İstatistikler" },
     {
@@ -169,9 +192,11 @@ export function AdminDashboard({
       tr: "Gelen Mesajlar",
       badge: counts.messagesNew || undefined,
     },
+    { id: "users", en: "Users & Permissions", tr: "Kullanıcılar & Yetkiler" },
     { id: "security", en: "Security", tr: "Güvenlik" },
   ];
 
+  const tabs = allTabs.filter((item) => hasTabPermission(currentUser, item.id));
   const activeTabObj = tabs.find((item) => item.id === activeTab) || tabs[0];
 
   const selectTab = (id: TabId) => {
@@ -368,6 +393,22 @@ export function AdminDashboard({
 
       <div className="container admin-layout">
         <aside className="admin-sidebar" aria-label="Admin sections">
+          <div
+            style={{
+              padding: "8px 10px 10px",
+              marginBottom: "4px",
+              borderBottom: "1px solid var(--border-subtle)",
+            }}
+          >
+            <div style={{ fontSize: "13px", fontWeight: 700 }}>
+              {currentUser.full_name || currentUser.username}
+            </div>
+            <div className="mono muted" style={{ fontSize: "11px" }}>
+              {currentUser.role === "super_admin"
+                ? t("Super Admin", "Süper Admin")
+                : t("Scoped Editor", "Yetkili Kullanıcı")}
+            </div>
+          </div>
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -423,59 +464,76 @@ export function AdminDashboard({
                     {t("Publications", "Yayın")}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="metric-card"
-                  style={{
-                    textAlign: "start",
-                    cursor: "pointer",
-                    borderColor:
-                      counts.messagesNew > 0 ? "var(--accent)" : undefined,
-                  }}
-                  onClick={() => setActiveTab("inbox")}
-                >
-                  <div className="metric-val">{counts.messagesNew}</div>
-                  <div className="metric-label">
-                    {t(
-                      "New Contact Inquiries →",
-                      "Yeni İletişim Mesajı →"
-                    )}
-                  </div>
-                </button>
-              </div>
-
-              <div className="callout-note mt-3" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                <div>
-                  <strong>{t("Notifications:", "Bildirimler:")}</strong>{" "}
-                  <span className="mono">
-                    {siteData.global.notification_email ||
-                      siteData.global.contact_email}
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                {canAccess("inbox") ? (
                   <button
                     type="button"
-                    className="btn btn-sm btn-primary"
-                    onClick={() => setActiveTab("analytics")}
-                  >
-                    {t("Open Statistics", "İstatistikleri Aç")}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
+                    className="metric-card"
+                    style={{
+                      textAlign: "start",
+                      cursor: "pointer",
+                      borderColor:
+                        counts.messagesNew > 0 ? "var(--accent)" : undefined,
+                    }}
                     onClick={() => setActiveTab("inbox")}
                   >
-                    {t("Open Contact Inbox", "Gelen Mesajları Aç")}
+                    <div className="metric-val">{counts.messagesNew}</div>
+                    <div className="metric-label">
+                      {t(
+                        "New Contact Inquiries →",
+                        "Yeni İletişim Mesajı →"
+                      )}
+                    </div>
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => setActiveTab("global")}
-                  >
-                    {t("Notification Settings", "Bildirim Ayarı")}
-                  </button>
-                </div>
+                ) : (
+                  <div className="metric-card">
+                    <div className="metric-val">{counts.courses}</div>
+                    <div className="metric-label">
+                      {t("Course Modules", "Ders Paketi")}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {(canAccess("analytics") || canAccess("inbox") || canAccess("global")) && (
+                <div className="callout-note mt-3" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                  <div>
+                    <strong>{t("Notifications:", "Bildirimler:")}</strong>{" "}
+                    <span className="mono">
+                      {siteData.global.notification_email ||
+                        siteData.global.contact_email}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    {canAccess("analytics") && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => setActiveTab("analytics")}
+                      >
+                        {t("Open Statistics", "İstatistikleri Aç")}
+                      </button>
+                    )}
+                    {canAccess("inbox") && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setActiveTab("inbox")}
+                      >
+                        {t("Open Contact Inbox", "Gelen Mesajları Aç")}
+                      </button>
+                    )}
+                    {canAccess("global") && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setActiveTab("global")}
+                      >
+                        {t("Notification Settings", "Bildirim Ayarı")}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="callout-note mt-3">
                 <div style={{ marginBottom: "6px" }}>
@@ -569,7 +627,13 @@ export function AdminDashboard({
             />
           )}
 
-          {activeTab === "security" && <SecurityManager />}
+          {activeTab === "users" && currentUser.role === "super_admin" && (
+            <UsersManager currentUsername={currentUser.username} />
+          )}
+
+          {activeTab === "security" && canAccess("security") && (
+            <SecurityManager />
+          )}
         </main>
       </div>
     </div>

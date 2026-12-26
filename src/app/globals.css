@@ -2108,6 +2108,74 @@
     }
   }
 
+  /* Admin Permission Tree */
+  .perm-tree-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  @media (min-width: 680px) {
+    .perm-tree-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .perm-tree-group {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    padding: 10px 12px;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  .perm-tree-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block-end: 6px;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .perm-tree-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .perm-tree-items {
+    display: grid;
+    gap: 7px;
+  }
+
+  .perm-tree-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .perm-tree-item input[type="checkbox"] {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .perm-tree-item-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .perm-tree-item-desc {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
   .admin-dialog {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);

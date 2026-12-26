@@ -46,18 +46,26 @@ async function seedSettings(): Promise<void> {
 }
 
 async function seedAdminUser(): Promise<void> {
+  const username = (process.env.ADMIN_USERNAME || "admin").trim();
   const { rows } = await query<{ count: string }>(
     "SELECT COUNT(*)::text AS count FROM admin_users"
   );
   if (Number(rows[0]?.count || 0) === 0) {
-    const username = (process.env.ADMIN_USERNAME || "admin").trim();
     const password = process.env.ADMIN_PASSWORD || "origemus2026";
     const passwordHash = hashPassword(password);
     await query(
-      `INSERT INTO admin_users (username, password_hash)
-       VALUES ($1, $2)
+      `INSERT INTO admin_users (username, password_hash, full_name, role, is_active)
+       VALUES ($1, $2, 'Super Admin', 'super_admin', TRUE)
        ON CONFLICT (username) DO NOTHING`,
       [username, passwordHash]
+    );
+  } else {
+    // Ensure the primary/env super admin account always retains super_admin role
+    await query(
+      `UPDATE admin_users
+       SET role = 'super_admin', is_active = TRUE
+       WHERE LOWER(username) = LOWER($1) AND role <> 'super_admin'`,
+      [username]
     );
   }
 }

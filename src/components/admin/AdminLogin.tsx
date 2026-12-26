@@ -83,7 +83,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
         >
           <div className="field-group">
             <label htmlFor="adm-user" className="field-label">
-              {t("Username", "Kullanıcı Adı")}
+              {t("Username or Email", "Kullanıcı Adı veya E-posta")}
             </label>
             <input
               id="adm-user"
@@ -95,6 +95,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
+              placeholder={t("admin or user@origemus.com", "admin veya ornek@origemus.com")}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />

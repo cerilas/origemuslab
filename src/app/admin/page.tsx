@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminUserFromSession } from "@/lib/auth";
 import {
   getContactMessages,
   getHighlights,
@@ -32,13 +32,14 @@ export const metadata: Metadata = {
 
 async function AdminLoader() {
   await connection();
-  const session = await getAdminSession();
+  const user = await getAdminUserFromSession();
 
-  if (!session) {
+  if (!user) {
     return (
       <AdminDashboard
         initialAuthenticated={false}
         initialUsername=""
+        initialUser={null}
         initialSiteData={{
           global: SEED_GLOBAL,
           home: SEED_HOME,
@@ -91,7 +92,8 @@ async function AdminLoader() {
   return (
     <AdminDashboard
       initialAuthenticated={true}
-      initialUsername={session.username}
+      initialUsername={user.username}
+      initialUser={user}
       initialSiteData={siteData}
       initialCounts={{
         programs: programs.length,

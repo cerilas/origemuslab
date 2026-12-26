@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminTab } from "@/lib/auth";
 import {
   deleteSingleCourseFile,
   getCoursePackageById,
@@ -14,9 +14,12 @@ export async function GET(
   request: NextRequest,
   context: RouteContext<"/api/admin/courses/[id]/files">
 ) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("courses");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
 
   const { id: idStr } = await context.params;
@@ -58,9 +61,12 @@ export async function PUT(
   request: NextRequest,
   context: RouteContext<"/api/admin/courses/[id]/files">
 ) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("courses");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
 
   const { id: idStr } = await context.params;
@@ -119,9 +125,12 @@ export async function DELETE(
   request: NextRequest,
   context: RouteContext<"/api/admin/courses/[id]/files">
 ) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("courses");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
 
   const { id: idStr } = await context.params;

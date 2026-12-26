@@ -348,3 +348,83 @@ export async function sendContactNotificationEmail(
     html,
   });
 }
+
+export async function sendAdminCredentialsEmail({
+  to,
+  fullName,
+  username,
+  password,
+  loginUrl,
+  permissionLabels,
+  isReset = false,
+}: {
+  to: string;
+  fullName: string;
+  username: string;
+  password: string;
+  loginUrl: string;
+  permissionLabels: string[];
+  isReset?: boolean;
+}): Promise<MailSendResult> {
+  const safeName = escapeHtml(fullName || username);
+  const safeUser = escapeHtml(username);
+  const safeEmail = escapeHtml(to);
+  const safePass = escapeHtml(password);
+  const safeUrl = escapeHtml(loginUrl);
+  const safePerms =
+    permissionLabels.length > 0
+      ? permissionLabels.map((p) => `<li style="margin:3px 0;">${escapeHtml(p)}</li>`).join("")
+      : "<li>Genel Panel Erişimi</li>";
+
+  const subject = isReset
+    ? "[Origemus Admin] Şifreniz Sıfırlandı"
+    : "[Origemus Admin] Yönetim Paneli Hesabınız Oluşturuldu";
+
+  const heading = isReset
+    ? "Origemus Admin Şifre Sıfırlama"
+    : "Origemus Yönetim Paneli Daveti";
+
+  const intro = isReset
+    ? "Yönetim paneli giriş şifreniz süper yönetici tarafından sıfırlandı. Aşağıdaki bilgilerle giriş yapabilirsiniz:"
+    : "Origemus yönetim paneli için hesabınız oluşturuldu. Aşağıdaki bilgilerle yalnızca yetkili olduğunuz sayfalara erişebilirsiniz:";
+
+  const html = `
+    <div style="font-family:Inter,Roboto,Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#ffffff;">
+      <div style="background:#0a1a2f;color:#ffffff;padding:18px 22px;">
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:#2dd4bf;font-weight:700;">ORIGEMUS ADMIN CONSOLE</div>
+        <h2 style="margin:6px 0 0;font-size:18px;font-weight:700;">${heading}</h2>
+      </div>
+      <div style="padding:20px 22px;color:#0a1a2f;">
+        <p style="margin:0 0 12px;font-size:14px;">Merhaba <strong>${safeName}</strong>,</p>
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.55;color:#334155;">${intro}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+          <tr>
+            <td style="padding:9px 12px;color:#64748b;width:150px;"><strong>Giriş Adresi:</strong></td>
+            <td style="padding:9px 12px;"><a href="${safeUrl}" style="color:#0d7a78;font-weight:600;">${safeUrl}</a></td>
+          </tr>
+          <tr>
+            <td style="padding:9px 12px;color:#64748b;"><strong>Kullanıcı Adı / E-posta:</strong></td>
+            <td style="padding:9px 12px;"><code>${safeUser}</code> veya <code>${safeEmail}</code></td>
+          </tr>
+          <tr>
+            <td style="padding:9px 12px;color:#64748b;"><strong>Geçici Şifreniz:</strong></td>
+            <td style="padding:9px 12px;"><code style="font-size:15px;font-weight:700;background:#e2e8f0;padding:3px 8px;border-radius:4px;">${safePass}</code></td>
+          </tr>
+        </table>
+        <div style="margin-bottom:16px;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Yetkili Olduğunuz Bölümler</div>
+          <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#1e293b;">${safePerms}</ul>
+        </div>
+        <p style="margin:0;font-size:12.5px;color:#64748b;">
+          Güvenliğiniz için giriş yaptıktan sonra <strong>Güvenlik</strong> sekmesi açıksa şifrenizi güncelleyebilirsiniz.
+        </p>
+      </div>
+    </div>
+  `.trim();
+
+  return sendCerilasMail({
+    to,
+    subject,
+    html,
+  });
+}

@@ -1,5 +1,15 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { query } from "@/db/client";
+import { ensureDbReady } from "@/db/init";
+import {
+  ALL_ADMIN_TABS,
+  hasTabPermission,
+  sanitizePermissions,
+  type AdminRole,
+  type AdminTabId,
+  type AdminUserProfile,
+} from "./admin-permissions";
 
 const SESSION_COOKIE_NAME = "origemus_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -80,6 +90,71 @@ export async function getAdminSession(): Promise<SessionPayload | null> {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
   return verifySessionToken(token);
+}
+
+export async function getAdminUserFromSession(): Promise<AdminUserProfile | null> {
+  const session = await getAdminSession();
+  if (!session) return null;
+
+  await ensureDbReady();
+  const { rows } = await query<{
+    id: number;
+    username: string;
+    full_name: string;
+    email: string;
+    role: string;
+    permissions: unknown;
+    is_active: boolean;
+  }>(
+    `SELECT id, username, full_name, email, role, permissions, is_active
+     FROM admin_users
+     WHERE LOWER(username) = LOWER($1)
+     LIMIT 1`,
+    [session.username]
+  );
+
+  const row = rows[0];
+  if (!row || !row.is_active) return null;
+
+  const envAdmin = (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
+  const role: AdminRole =
+    row.role === "super_admin" || row.username.toLowerCase() === envAdmin
+      ? "super_admin"
+      : "editor";
+
+  const permissions: AdminTabId[] =
+    role === "super_admin"
+      ? ALL_ADMIN_TABS
+      : sanitizePermissions(row.permissions);
+
+  return {
+    id: Number(row.id),
+    username: row.username,
+    full_name: row.full_name || "",
+    email: row.email || "",
+    role,
+    permissions,
+    is_active: Boolean(row.is_active),
+  };
+}
+
+export async function requireAdminTab(
+  tab: AdminTabId
+): Promise<{ user: AdminUserProfile | null; status: 200 | 401 | 403 }> {
+  const user = await getAdminUserFromSession();
+  if (!user) return { user: null, status: 401 };
+  if (!hasTabPermission(user, tab)) return { user: null, status: 403 };
+  return { user, status: 200 };
+}
+
+export function generateTemporaryPassword(length = 12): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
 }
 
 export function getSessionCookieConfig(token: string, secure?: boolean) {

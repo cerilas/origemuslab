@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminTab } from "@/lib/auth";
 import {
   createCollectionItem,
   isCollectionKey,
@@ -11,13 +11,16 @@ export async function GET(
   _request: NextRequest,
   context: RouteContext<"/api/admin/[collection]">
 ) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
   const { collection } = await context.params;
   if (!isCollectionKey(collection)) {
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
+  }
+  const auth = await requireAdminTab(collection);
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
   try {
     const items = await listCollection(collection);
@@ -35,13 +38,16 @@ export async function POST(
   request: NextRequest,
   context: RouteContext<"/api/admin/[collection]">
 ) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
   const { collection } = await context.params;
   if (!isCollectionKey(collection)) {
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
+  }
+  const auth = await requireAdminTab(collection);
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
   try {
     const payload = (await request.json()) as Record<string, unknown>;

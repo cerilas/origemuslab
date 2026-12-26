@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminTab } from "@/lib/auth";
 import {
   createCoursePackageFromZip,
   listCoursePackages,
 } from "@/lib/course-packages";
 
 export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("courses");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
   try {
     const items = await listCoursePackages(true);
@@ -24,9 +27,12 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("courses");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
 
   try {

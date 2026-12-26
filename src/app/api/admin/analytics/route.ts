@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connection } from "next/server";
 import { query } from "@/db/client";
 import { ensureDbReady } from "@/db/init";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminTab } from "@/lib/auth";
 import { normalizeTurkeyProvince } from "@/lib/geoip";
 
 type RangeKey = "24h" | "7d" | "30d" | "90d" | "all";
@@ -64,9 +64,12 @@ function toDayKey(d: Date): string {
 
 export async function GET(request: NextRequest) {
   await connection();
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("analytics");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
 
   try {
@@ -664,9 +667,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireAdminTab("analytics");
+  if (!auth.user) {
+    return NextResponse.json(
+      { error: auth.status === 403 ? "Forbidden" : "Unauthorized" },
+      { status: auth.status }
+    );
   }
   try {
     await ensureDbReady();
