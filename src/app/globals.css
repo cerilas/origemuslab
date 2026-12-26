@@ -2310,6 +2310,11 @@
     min-inline-size: 0;
   }
 
+  .sci-card > .field-group,
+  .profile-card .field-group {
+    flex: 0 0 auto;
+  }
+
   .profile-card-head {
     display: flex;
     align-items: center;
