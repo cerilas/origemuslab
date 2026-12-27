@@ -338,10 +338,16 @@ export function AccountView({
               </div>
 
               {safeNext && (
-                <div className="callout-note" style={{ borderColor: "var(--accent)" }}>
+                <div className="callout-note" role="alert" style={{ borderColor: "var(--accent)" }}>
+                  <strong>
+                    {t(
+                      "Members Only Content:",
+                      "Yalnızca Site Üyeleri Girebilir:"
+                    )}
+                  </strong>{" "}
                   {t(
-                    "This course module is available to signed-in Origemus members. Sign in or create a free account to continue.",
-                    "Bu ders paketi yalnızca Origemus üyelerine açıktır. Devam etmek için giriş yapın veya ücretsiz üye olun."
+                    "Only signed-in site members can access this content. Please sign in or create an account to continue.",
+                    "Bu içeriğe yalnızca site üyeleri girebilir. Devam etmek için lütfen giriş yapın veya ücretsiz üye olun."
                   )}
                 </div>
               )}

@@ -7,6 +7,116 @@ import {
   RESERVED_COURSE_SLUGS,
 } from "@/lib/course-packages";
 
+function buildMembersOnlyHtml(nextPath: string, courseTitle?: string): string {
+  const safeTarget = `/account?next=${encodeURIComponent(nextPath)}`;
+  const safeTitle = (courseTitle || "Bu ders paketi")
+    .replace(/[<>&"']/g, "")
+    .slice(0, 140);
+
+  return `<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Üyelere Özel İçerik — Origemus Decision Lab</title>
+  <noscript><meta http-equiv="refresh" content="3;url=${safeTarget}" /></noscript>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #f6f4dd;
+      color: #310f2b;
+      font-family: Roboto, system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      max-width: 500px;
+      width: 100%;
+      background: #fffcf2;
+      border: 1px solid rgba(132, 20, 63, 0.28);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 14px 36px rgba(49, 15, 43, 0.08);
+    }
+    .code {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #84143f;
+      background: rgba(132, 20, 63, 0.1);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    h1 {
+      margin: 12px 0 10px;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #532349;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 6px;
+      background: #84143f;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+    }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(49, 15, 43, 0.2);
+      color: #310f2b;
+      font-weight: 600;
+      font-size: 13.5px;
+      text-decoration: none;
+    }
+    .timer {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #7c4d6b;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="alert">
+    <div class="code">MEMBERS ONLY // ÜYELERE ÖZEL</div>
+    <h1>Bu İçeriğe Yalnızca Site Üyeleri Girebilir</h1>
+    <p><strong>${safeTitle}</strong> içeriğini görüntülemek için site üyesi olarak giriş yapmanız gerekmektedir. Giriş yapma sayfasına yönlendiriliyorsunuz.</p>
+    <div class="actions">
+      <a class="btn-primary" href="${safeTarget}">Giriş Yap / Üye Ol →</a>
+      <a class="btn-ghost" href="/courses">← Derslere Dön</a>
+    </div>
+    <div class="timer" id="og-redir-msg">2 saniye içinde giriş sayfasına yönlendiriliyorsunuz...</div>
+  </main>
+  <script>
+    setTimeout(function () {
+      window.location.replace(${JSON.stringify(safeTarget)});
+    }, 2200);
+  </script>
+</body>
+</html>`;
+}
+
 function buildNotFoundHtml(pathname: string): string {
   const safePath = pathname.replace(/[<>&"']/g, "");
   return `<!doctype html>
@@ -342,11 +452,8 @@ export async function GET(
   const pathname = request.nextUrl.pathname;
 
   if (pkg.members_only) {
-    const [member, admin] = await Promise.all([
-      getMemberFromSession(),
-      getAdminSession(),
-    ]);
-    if (!member && !admin) {
+    const member = await getMemberFromSession();
+    if (!member) {
       const accept = request.headers.get("accept") || "";
       const relLower = (coursePath.length === 1 ? "" : coursePath.slice(1).join("/")).toLowerCase();
       const wantsHtml =
@@ -359,17 +466,20 @@ export async function GET(
 
       if (wantsHtml) {
         const nextPath = `${pathname}${request.nextUrl.search}`;
-        const loginUrl = new URL(
-          `/account?next=${encodeURIComponent(nextPath)}`,
-          request.url
+        return new NextResponse(
+          buildMembersOnlyHtml(nextPath, pkg.title_tr || pkg.title_en),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              "Cache-Control": "no-store",
+            },
+          }
         );
-        const res = NextResponse.redirect(loginUrl, 307);
-        res.headers.set("Cache-Control", "no-store");
-        return res;
       }
 
       return NextResponse.json(
-        { error: "Members-only course content requires sign-in." },
+        { error: "Bu içeriğe yalnızca site üyeleri erişebilir." },
         { status: 401, headers: { "Cache-Control": "no-store" } }
       );
     }
